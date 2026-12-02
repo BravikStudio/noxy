@@ -9,7 +9,7 @@ export interface CardContentProps extends React.HTMLAttributes<HTMLDivElement> {
 export interface CardFooterProps extends React.HTMLAttributes<HTMLDivElement> {}
 
 export function Card({ className, ...props }: CardProps) {
-    return <div className={cn('rounded-lg border border-neutral-200 dark:border-transparent bg-white dark:bg-neutral-800', className)} {...props} />
+    return <div className={cn('rounded-xl border border-ink-200/70 dark:border-ink-800/60 bg-white dark:bg-ink-800', className)} {...props} />
 }
 
 export function CardHeader({ className, ...props }: CardHeaderProps) {
@@ -17,7 +17,7 @@ export function CardHeader({ className, ...props }: CardHeaderProps) {
 }
 
 export function CardTitle({ className, ...props }: CardTitleProps) {
-    return <h3 className={cn('text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight', className)} {...props} />
+    return <h3 className={cn('text-lg font-semibold tracking-tight text-ink-900 dark:text-ink-50', className)} {...props} />
 }
 
 export function CardDescription({ className, ...props }: CardDescriptionProps) {

@@ -12,7 +12,7 @@ import { CubeTransparentIcon } from '@heroicons/react/24/outline'
 
 const MEMBER_COLORS = ['bg-yellow-500', 'bg-blue-500', 'bg-green-500', 'bg-purple-500']
 const MEMBER_TEXT_COLORS = ['text-yellow-800', 'text-blue-800', 'text-green-800', 'text-purple-800']
-const PLACEHOLDER_COLOR = 'bg-neutral-400 dark:bg-neutral-600'
+const PLACEHOLDER_COLOR = 'bg-ink-400 dark:bg-ink-600'
 
 interface TenantAuditLog {
     id: string
@@ -193,65 +193,65 @@ export function DashboardPage() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Dashboard</h1>
+                <h1 className="text-3xl font-semibold tracking-tight text-ink-900 dark:text-ink-50">Dashboard</h1>
             </div>
 
             {selectedTenantId && (
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)]">
-                    <div className="bg-neutral-200/50 dark:bg-neutral-800/50 rounded-lg">
+                    <div className="rounded-xl bg-ink-100/60 dark:bg-ink-900/40">
                         <div className="px-2 pt-2 pb-1 flex items-center gap-2">
-                            <ChartPieIcon className="h-4 w-4 text-neutral-600/30 dark:text-neutral-400/30" />
-                            <span className="text-xs text-neutral-700 dark:text-neutral-300 font-semibold">Resources</span>
+                            <ChartPieIcon className="h-4 w-4 text-ink-600/30 dark:text-ink-400/30" />
+                            <span className="text-xs font-semibold text-ink-700 dark:text-ink-400">Resources</span>
                         </div>
                         <div className="grid grid-cols-2 p-1 gap-1 h-80 items-stretch">
                             <Card className="flex h-full flex-col p-3">
-                                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">Memory</div>
+                                <div className="text-sm font-semibold text-ink-900 dark:text-ink-50 mb-3">Memory</div>
                                 <div className="flex flex-col gap-2 flex-1 justify-center">
-                                    <div className="text-sm text-neutral-900 mt-10 dark:text-neutral-100">
+                                    <div className="text-sm text-ink-900 mt-10 dark:text-ink-50">
                                         <span className="font-semibold">{usage?.memory?.split(' / ')[0]}</span>
-                                        <span className="text-neutral-500 dark:text-neutral-400"> / </span>
+                                        <span className="text-ink-500 dark:text-ink-400"> / </span>
                                         <span>{usage?.memory?.split(' / ')[1]}</span>
                                     </div>
-                                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                                    <div className="text-xs text-ink-600 dark:text-ink-400">
                                         {usage?.memoryPercent}% utilized
                                     </div>
                                 </div>
                             </Card>
                             <Card className="flex h-full flex-col p-3">
-                                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">Disk</div>
+                                <div className="text-sm font-semibold text-ink-900 dark:text-ink-50 mb-3">Disk</div>
                                 <div className="flex flex-col gap-2 flex-1 justify-center">
-                                    <div className="text-sm text-neutral-900 mt-10 dark:text-neutral-100">
+                                    <div className="text-sm text-ink-900 mt-10 dark:text-ink-50">
                                         <span className="font-semibold">{usage?.disk?.split(' / ')[0]}</span>
-                                        <span className="text-neutral-500 dark:text-neutral-400"> / </span>
+                                        <span className="text-ink-500 dark:text-ink-400"> / </span>
                                         <span>{usage?.disk?.split(' / ')[1]}</span>
                                     </div>
-                                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                                    <div className="text-xs text-ink-600 dark:text-ink-400">
                                         {usage?.diskPercent}% utilized
                                     </div>
                                 </div>
                             </Card>
                             <Card className="flex h-full flex-col p-3">
-                                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">CPU</div>
+                                <div className="text-sm font-semibold text-ink-900 dark:text-ink-50 mb-3">CPU</div>
                                 <div className="flex flex-col gap-2 flex-1 justify-center">
-                                    <div className="text-sm text-neutral-900 mt-10 dark:text-neutral-100">
+                                    <div className="text-sm text-ink-900 mt-10 dark:text-ink-50">
                                         <span className="font-semibold">{usage?.cpu?.split(' / ')[0]}</span>
-                                        <span className="text-neutral-500 dark:text-neutral-400"> / </span>
+                                        <span className="text-ink-500 dark:text-ink-400"> / </span>
                                         <span>{usage?.cpu?.split(' / ')[1]}</span>
                                     </div>
-                                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                                    <div className="text-xs text-ink-600 dark:text-ink-400">
                                         {usage?.cpuPercent}% utilized
                                     </div>
                                 </div>
                             </Card>
                             <Card className="flex h-full flex-col p-3">
-                                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-3">Servers</div>
+                                <div className="text-sm font-semibold text-ink-900 dark:text-ink-50 mb-3">Servers</div>
                                 <div className="flex flex-col gap-2 flex-1 justify-center">
-                                    <div className="text-sm text-neutral-900 mt-10 dark:text-neutral-100">
+                                    <div className="text-sm text-ink-900 mt-10 dark:text-ink-50">
                                         <span className="font-semibold">{usage?.servers?.split(' / ')[0]}</span>
-                                        <span className="text-neutral-500 dark:text-neutral-400"> / </span>
+                                        <span className="text-ink-500 dark:text-ink-400"> / </span>
                                         <span>{usage?.servers?.split(' / ')[1]}</span>
                                     </div>
-                                    <div className="text-xs text-neutral-600 dark:text-neutral-400">
+                                    <div className="text-xs text-ink-600 dark:text-ink-400">
                                         {usage?.serversPercent}% utilized
                                     </div>
                                 </div>
@@ -260,16 +260,16 @@ export function DashboardPage() {
                     </div>
 
                     {selectedTenant && (
-                        <Card className="backdrop-blur bg-white/70 dark:bg-neutral-800/30 border-neutral-200/60 dark:border-neutral-700/60 flex flex-col h-full">
+                        <Card className="backdrop-blur bg-white/70 dark:bg-ink-900/30 border border-ink-200/60 dark:border-ink-800/60 flex flex-col h-full">
                             <CardHeader className="pb-2">
                                 {/* Tenant Icon */}
                                 <div className="relative">
-                                    <div className="bg-white dark:from-neutral-900 dark:to-neutral-900 shadow-xs rounded-lg border border-neutral-200 dark:border-neutral-700/60 h-10 w-10 flex items-center justify-center">
-                                        <CubeTransparentIcon className="h-5 w-5 text-neutral-600 dark:text-neutral-400" />
+                                    <div className="bg-ink-100 dark:bg-ink-800 shadow-xs rounded-xl border border-ink-200 dark:border-ink-800/60 h-10 w-10 flex items-center justify-center">
+                                        <CubeTransparentIcon className="h-5 w-5 text-ink-600 dark:text-ink-400" />
                                     </div>
                                 </div>
-                                <CardTitle className="text-base mt-6 text-neutral-900 dark:text-neutral-100">You're managing <span className="text-neutral-950 dark:text-white">{tenantName}</span></CardTitle>
-                                <p className="text-sm mt-2 text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                                <CardTitle className="text-base mt-6 text-ink-900 dark:text-ink-50">You're managing <span className="text-ink-950 dark:text-ink-50">{tenantName}</span></CardTitle>
+                                <p className="text-sm mt-2 text-ink-600 dark:text-ink-400 leading-relaxed">
                                     Tenants are where your servers, resources and coins live. You can add others to your tenant to allow them to manage everything alongside you.
                                 </p>
                             </CardHeader>
@@ -281,19 +281,19 @@ export function DashboardPage() {
                                             const textColorClass = MEMBER_TEXT_COLORS[index % MEMBER_TEXT_COLORS.length]
                                             const initial = member.username?.charAt(0).toUpperCase() || member.email?.charAt(0).toUpperCase() || 'U'
                                             return (
-                                                <div key={member.userId} className={`flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white dark:border-neutral-900 text-xs font-medium uppercase shadow-sm ${colorClass} ${textColorClass}`}>
+                                                <div key={member.userId} className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 border-white dark:border-ink-950 text-xs font-medium uppercase shadow-sm ${colorClass} ${textColorClass}`}>
                                                     {initial}
                                                 </div>
                                             )
                                         })}
                                         {placeholderCount > 0 && new Array(placeholderCount).fill(null).map((_, index) => (
-                                            <div key={`placeholder-${index}`} className={`flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white dark:border-neutral-900 text-xs font-medium uppercase text-white/50 shadow-sm ${PLACEHOLDER_COLOR}`}>
+                                            <div key={`placeholder-${index}`} className={`flex h-10 w-10 items-center justify-center rounded-xl border-2 border-white dark:border-ink-950 text-xs font-medium uppercase text-white/50 shadow-sm ${PLACEHOLDER_COLOR}`}>
                                                 --
                                             </div>
                                         ))}
                                     </div>
                                     {extraMemberCount > 0 && (
-                                        <span className="text-xs font-semibold uppercase tracking-[0.3em] text-neutral-700 dark:text-neutral-300">
+                                        <span className="text-xs font-semibold uppercase tracking-[0.3em] text-ink-700 dark:text-ink-400">
                                             + {extraMemberCount} more
                                         </span>
                                     )}
@@ -308,10 +308,10 @@ export function DashboardPage() {
 				<div className="space-y-4">
 					<div className="flex items-start justify-between gap-4">
 						<div>
-							<h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Recent activity</h2>
-							<p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">An activity log of recent actions</p>
+							<h2 className="text-sm font-semibold text-ink-900 dark:text-ink-50">Recent activity</h2>
+							<p className="text-xs text-ink-500 dark:text-ink-400 mt-1">An activity log of recent actions</p>
 						</div>
-						<div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
+						<div className="flex items-center gap-3 text-xs text-ink-500 dark:text-ink-400">
 							<div className="flex items-center gap-2">
 								<span className="whitespace-nowrap">Rows</span>
 								<div className="w-24">
@@ -344,7 +344,7 @@ export function DashboardPage() {
 											<span className="sr-only">Previous</span>
 											‹
 										</Button>
-										<span className="font-semibold text-neutral-700 dark:text-neutral-300">
+										<span className="font-semibold text-ink-700 dark:text-ink-400">
 											{auditPage} / {totalPages}
 										</span>
 										<Button
@@ -366,24 +366,24 @@ export function DashboardPage() {
 					<div>
 						{auditLoading && tenantAudit.length === 0 ? (
 							<div className="relative">
-								<div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-neutral-300 via-indigo-700 to-neutral-300 dark:from-neutral-700 dark:via-indigo-400 dark:to-neutral-700" />
+								<div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-ink-200 via-indigo-700 to-ink-200 dark:from-ink-800 dark:via-indigo-400 dark:to-ink-800" />
 								<div className="space-y-3">
 								{(() => { const skLen = 5; return Array.from({ length: skLen }).map((_, idx) => (
 										<div key={idx} className="timeline-item relative flex gap-3 pl-10">
-											<div className="absolute left-4 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-neutral-400 dark:bg-neutral-500 animate-pulse" />
-										<div className="flex-1 rounded-md border border-neutral-200/80 dark:border-neutral-700/60 bg-white/60 dark:bg-neutral-900/40 p-3">
-											<div className="h-3 w-40 bg-neutral-200 dark:bg-neutral-700 rounded animate-pulse" />
-											<div className="mt-2 h-2.5 w-60 bg-neutral-200 dark:bg-neutral-700 rounded animate-pulse" />
-											<div className="mt-3 h-2 w-24 bg-neutral-200 dark:bg-neutral-700 rounded animate-pulse" />
+											<div className="absolute left-4 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-ink-400 dark:bg-ink-500 animate-pulse" />
+										<div className="flex-1 rounded-xl border border-ink-200/80 dark:border-ink-800/60 bg-white/60 dark:bg-ink-900/40 p-3">
+											<div className="h-3 w-40 bg-ink-200 dark:bg-ink-800 rounded animate-pulse" />
+											<div className="mt-2 h-2.5 w-60 bg-ink-200 dark:bg-ink-800 rounded animate-pulse" />
+											<div className="mt-3 h-2 w-24 bg-ink-200 dark:bg-ink-800 rounded animate-pulse" />
 										</div>
 									</div>
 								)) })()}
 								</div>
 							</div>
 						) : displayedAudit.length === 0 ? (
-							<div className="rounded-md border border-dashed border-neutral-200 dark:border-neutral-700 py-8 text-center">
-								<p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">No activity yet</p>
-								<p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Actions from you and other members will show up here.</p>
+							<div className="rounded-xl border border-dashed border-ink-200 dark:border-ink-800 py-8 text-center">
+								<p className="text-sm font-medium text-ink-600 dark:text-ink-400">No activity yet</p>
+								<p className="text-xs text-ink-500 dark:text-ink-400 mt-1">Actions from you and other members will show up here.</p>
 							</div>
 						) : (
 							<div className="relative">
@@ -394,26 +394,26 @@ export function DashboardPage() {
 										const isLast = idx === displayedAudit.length - 1
 										return (
 											<div key={item.id} className="timeline-item relative flex gap-3">
-												<div className="flex-1 rounded-md border border-neutral-200/80 dark:border-neutral-700/60 bg-white/60 dark:bg-neutral-900/40 py-2 px-3 pt-3">
+												<div className="flex-1 rounded-xl border border-ink-200/80 dark:border-ink-800/60 bg-white/60 dark:bg-ink-900/40 py-2 px-3 pt-3">
 													<div className="flex items-center justify-between gap-3">
-														<div className="flex items-center gap-2 text-sm text-neutral-900 dark:text-neutral-100 font-medium">
+														<div className="flex items-center gap-2 text-sm text-ink-900 dark:text-ink-50 font-medium">
 															<span>{formatActionLabel(item.action)}</span>
 															{item.actorUsername && (
-																<span className="flex text-xs mt-0.5 text-neutral-500 dark:text-neutral-400">by {item.actorUsername}
+																<span className="flex text-xs mt-0.5 text-ink-500 dark:text-ink-400">by {item.actorUsername}
                                                                 <div className="flex items-center gap-2">
-                                                                    <div className="w-4 h-4 text-[10px] rounded-md ml-1 pl-1.25 pt-0.5 bg-neutral-200 dark:bg-neutral-700">
+                                                                    <div className="w-4 h-4 text-[10px] rounded-md ml-1 pl-1.25 pt-0.5 bg-ink-200 dark:bg-ink-800">
                                                                         {item.actorUsername?.charAt(0).toUpperCase()}
                                                                     </div>
                                                                 </div>
                                                                 </span>
 															)}
 														</div>
-														<span className="text-xs text-neutral-500 dark:text-neutral-400">{formatTimestamp(item.createdAt)}</span>
+														<span className="text-xs text-ink-500 dark:text-ink-400">{formatTimestamp(item.createdAt)}</span>
 													</div>
 													{formattedMeta && (
-														<pre style={{ fontFamily: 'Space Mono, sans-serif' }} className="mt-1 text-xs text-neutral-500 w-98 dark:text-neutral-400 bg-white shadow-xs border border-neutral-200/80 dark:border-transparent dark:bg-neutral-800/50 px-2 py-1 rounded-md mt-2">{formattedMeta}</pre>
+														<pre style={{ fontFamily: 'Space Mono, sans-serif' }} className="mt-1 text-xs text-ink-500 w-98 dark:text-ink-400 bg-white shadow-xs border border-ink-200/80 dark:border-ink-800/60 dark:bg-ink-900/50 px-2 py-1 rounded-md mt-2">{formattedMeta}</pre>
 													)}
-													<div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400">
+													<div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] uppercase tracking-[0.3em] text-ink-500 dark:text-ink-400">
 														{item.ip && <span>IP {item.ip}</span>}
 														{item.userAgent && <span>{item.userAgent}</span>}
 													</div>
@@ -424,7 +424,7 @@ export function DashboardPage() {
 								</div>
 
 								{hasPagination && (
-									<div className="mt-4 flex items-center justify-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+									<div className="mt-4 flex items-center justify-center gap-2 text-xs text-ink-500 dark:text-ink-400">
 										<Button
 											variant="ghost"
 											size="sm"
@@ -436,7 +436,7 @@ export function DashboardPage() {
 											<span className="sr-only">Previous</span>
 											‹
 										</Button>
-										<span className="font-semibold text-neutral-700 dark:text-neutral-300">
+										<span className="font-semibold text-ink-700 dark:text-ink-400">
 											{auditPage} / {totalPages}
 										</span>
 										<Button
