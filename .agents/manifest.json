@@ -1,0 +1,21 @@
+{
+  "name": "noxy-agent-config",
+  "version": "1.0.0",
+  "rootInstruction": "AGENTS.md",
+  "language": "pt-BR",
+  "agents": [
+    "architect",
+    "backend-engineer",
+    "frontend-engineer",
+    "security-reviewer",
+    "code-reviewer",
+    "tester"
+  ],
+  "rules": ["core", "git", "security", "server", "client"],
+  "skills": ["code-review", "testing-validation"],
+  "hooks": ["guard-git", "secrets-guard", "scope-guard", "selftest"],
+  "validation": {
+    "server": ["bunx tsc --noEmit", "bun test"],
+    "client": ["bun run build"]
+  }
+}

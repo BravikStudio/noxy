@@ -88,6 +88,14 @@ O token do node **nunca** é exposto ao navegador: o console usa um ticket HMAC 
 | `feature/*` | funcionalidades (ex.: `feature/console-ws-resources`) |
 | `hotfix/*` | correções urgentes a partir de `main` |
 
+## Governança dos agentes
+
+Agentes devem ler [`AGENTS.md`](./AGENTS.md) antes de alterar o repositório. Regras por área, definições de agentes, skills e hooks ficam em [`.agents/`](./.agents/README.md). Para validar os hooks localmente:
+
+```bash
+node .agents/hooks/selftest.mjs
+```
+
 ## Segurança
 
 Reporte vulnerabilidades conforme [`SECURITY.md`](./SECURITY.md). Não publique tokens, senhas ou arquivos `.env`.

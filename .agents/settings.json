@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Shell",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/guard-git.mjs\"" }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|ApplyPatch",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/secrets-guard.mjs\"" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.agents/hooks/scope-guard.mjs\"" }
+        ]
+      }
+    ]
+  }
+}
