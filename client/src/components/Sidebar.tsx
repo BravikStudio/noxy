@@ -59,10 +59,10 @@ export function Sidebar() {
     const linkClass = (path: string) => {
         const isActive = pathname === path
         return cn(
-            'group inline-flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950',
+            'group inline-flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-xs transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 dark:focus-visible:ring-ink-50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-ink-950',
             isActive
-                ? 'font-semibold text-neutral-900 dark:text-neutral-100 bg-white dark:bg-neutral-700/90 border-neutral-200 dark:border-transparent shadow-xs'
-                : 'font-medium text-neutral-700 dark:text-neutral-400 border-transparent dark:border-transparent hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/70 hover:border-neutral-200 dark:hover:border-transparent'
+                ? 'font-semibold text-ink-900 dark:text-ink-50 bg-white dark:bg-ink-700/90 border-ink-200 dark:border-transparent shadow-xs'
+                : 'font-medium text-ink-700 dark:text-ink-400 border-transparent dark:border-transparent hover:text-ink-900 dark:hover:text-ink-50 hover:bg-ink-100 dark:hover:bg-ink-800/70 hover:border-ink-200 dark:hover:border-transparent'
         )
     }
 
@@ -98,7 +98,7 @@ export function Sidebar() {
                         <Tooltip content="Close sidebar" placement="right">
                             <button
                                 onClick={toggleCollapsed}
-                                className="inline-flex items-center justify-center w-6 h-6 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-neutral-100 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950"
+                                className="inline-flex items-center justify-center w-6 h-6 rounded-xl text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-50 hover:bg-ink-100 dark:hover:bg-ink-800 transition-colors focus:outline-none focus:ring-2 focus:ring-ink-900 dark:focus:ring-ink-50 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-ink-950"
                             >
                                 <PanelIcon className="h-4 w-4" />
                             </button>
@@ -106,7 +106,7 @@ export function Sidebar() {
                     </div>
 
                     <nav className="mt-1 relative space-y-0.5">
-                        <span className="text-[10px] font-medium text-neutral-500 tracking-widest pb-2 ml-2 dark:text-neutral-400" style={{ fontFamily: 'Space Mono, sans-serif' }}>HOSTING</span>
+                        <span className="text-[10px] font-medium text-ink-500 tracking-widest pb-2 ml-2 dark:text-ink-400" style={{ fontFamily: 'Space Mono, sans-serif' }}>HOSTING</span>
                         <div className="w-full mt-1">
                             <Link to="/dashboard" className={linkClass('/dashboard')}> <HomeIcon strokeWidth={2} className="h-4 w-4"/> <span>Dashboard</span></Link>
                         </div>
@@ -115,7 +115,7 @@ export function Sidebar() {
                             <Link to="/admin" className={linkClass('/admin')}> <Cog6ToothIcon strokeWidth={2} className="h-4 w-4"/> <span>Admin</span></Link>
                         ) : null}
 
-                        <span className="text-[10px] font-medium text-neutral-500 tracking-widest pb-2 dark:text-neutral-400 ml-2 mt-2" style={{ fontFamily: 'Space Mono, sans-serif' }}>ECONOMY</span>
+                        <span className="text-[10px] font-medium text-ink-500 tracking-widest pb-2 dark:text-ink-400 ml-2 mt-2" style={{ fontFamily: 'Space Mono, sans-serif' }}>ECONOMY</span>
                         <div className="w-full mt-1">
                             <Link to="/wallet" className={linkClass('/wallet')}> <WalletIcon strokeWidth={2} className="h-4 w-4"/> <span>Wallet</span></Link>
                         </div>
@@ -140,7 +140,7 @@ function ThemeToggle() {
     ]
 
     return (
-        <div className="inline-flex items-center rounded-full ml-1 bg-neutral-200 dark:bg-neutral-800 p-0.5">
+        <div className="inline-flex items-center rounded-full ml-1 bg-ink-200 dark:bg-ink-800 p-0.5">
             {options.map(option => (
                 <button
                     key={option.value}
@@ -149,8 +149,8 @@ function ThemeToggle() {
                     className={cn(
                         'flex items-center justify-center h-6 w-6 rounded-full cursor-pointer transition-colors',
                         theme === option.value
-                            ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100 shadow-sm'
-                            : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100'
+                            ? 'bg-white dark:bg-ink-700 text-ink-900 dark:text-ink-50 shadow-sm'
+                            : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-50'
                     )}
                 >
                     {option.icon}
@@ -232,8 +232,8 @@ function UserDropdown() {
                 ref={buttonRef}
                 onClick={() => setOpen(!open)}
                 className={cn(
-                    'flex w-full items-center rounded-md hover:shadow-xs border border-transparent hover:border-neutral-200 dark:hover:border-transparent dark:hover:shadow-none px-2 py-2 text-left text-xs text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-150 cursor-pointer',
-                    open && 'bg-neutral-50 dark:bg-neutral-800'
+                    'flex w-full items-center rounded-xl hover:shadow-xs border border-transparent hover:border-ink-200 dark:hover:border-transparent dark:hover:shadow-none px-2 py-2 text-left text-xs text-ink-800 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800 transition-colors duration-150 cursor-pointer',
+                    open && 'bg-ink-50 dark:bg-ink-800'
                 )}
                 aria-expanded={open}
             >
@@ -244,7 +244,7 @@ function UserDropdown() {
                     <div className="flex flex-col min-w-0">
                         <span className="truncate text-xs font-medium">{user?.username || 'Account'}</span>
                         {maskedEmail && (
-                            <span className="truncate text-[9px] text-neutral-500 dark:text-neutral-400 tracking-widest uppercase">{maskedEmail}</span>
+                            <span className="truncate text-[9px] text-ink-500 dark:text-ink-400 tracking-widest uppercase">{maskedEmail}</span>
                         )}
                     </div>
                 </div>
@@ -253,22 +253,22 @@ function UserDropdown() {
             {open && (
                 <div
                     ref={containerRef}
-                    className="absolute bottom-full left-0 right-0 mb-1 origin-bottom overflow-visible rounded-md border border-neutral-200 dark:border-transparent bg-white dark:bg-neutral-800 shadow-xl z-50 animate-dropdown-in"
+                    className="absolute bottom-full left-0 right-0 mb-1 origin-bottom overflow-visible rounded-xl border border-ink-200 dark:border-ink-800/60 bg-white dark:bg-ink-800 shadow-xl z-50 animate-dropdown-in"
                 >
                     <div className="p-2 space-y-1">
-                        <div className="px-2 py-1 pb-3 border-b border-neutral-100 dark:border-transparent mb-2">
-                            <div className="w-5 h-5 rounded bg-gray-200 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
-                                <span className="text-xs text-gray-800 dark:text-gray-200 font-medium uppercase">{user?.username?.charAt(0) || 'U'}</span>
+                        <div className="px-2 py-1 pb-3 border-b border-ink-100 dark:border-ink-800/60 mb-2">
+                            <div className="w-5 h-5 rounded bg-ink-200 dark:bg-ink-700/60 flex items-center justify-center flex-shrink-0">
+                                <span className="text-xs text-ink-800 dark:text-ink-200 font-medium uppercase">{user?.username?.charAt(0) || 'U'}</span>
                             </div>
-                            <div className="text-xs mt-2 font-medium text-neutral-900 dark:text-neutral-100 truncate">{user?.username || 'Account'}</div>
-                            {maskedEmail && <div className="text-[10px] text-neutral-500 dark:text-neutral-400 tracking-widest uppercase truncate">{maskedEmail}</div>}
+                            <div className="text-xs mt-2 font-medium text-ink-900 dark:text-ink-50 truncate">{user?.username || 'Account'}</div>
+                            {maskedEmail && <div className="text-[10px] text-ink-500 dark:text-ink-400 tracking-widest uppercase truncate">{maskedEmail}</div>}
                         </div>
                         
                         <Link 
                             to="/account" 
                             onClick={handleClose}
                             style={{ fontSize: '11px' }}
-                            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
+                            className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-xs text-ink-800 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-700 cursor-pointer transition-colors"
                         >
                             <UserIcon className="h-4 w-4"/>
                             <span>Account settings</span>
@@ -279,7 +279,7 @@ function UserDropdown() {
                                 ref={tenantsTriggerRef}
                                 onClick={handleTenantsClick}
                                 style={{ fontSize: '11px' }}
-                                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
+                                className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-xs text-ink-800 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-700 cursor-pointer transition-colors"
                             >
                                 <ArrowsRightLeftIcon className="h-4 w-4"/>
                                 <span>Switch tenant</span>
@@ -288,7 +288,7 @@ function UserDropdown() {
                             
                             <button 
                                 onClick={() => { logout(); handleClose() }}
-                                    className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
+                                    className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-xs text-ink-800 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-700 cursor-pointer transition-colors"
                                     style={{ fontSize: '11px' }}
                             >
                                 <ArrowRightOnRectangleIcon className="h-4 w-4"/>
@@ -303,7 +303,7 @@ function UserDropdown() {
             {tenantsOpen && typeof document !== 'undefined' && createPortal(
                 <div 
                     ref={tenantsRef}
-                    className="fixed w-64 rounded-md border border-neutral-200 dark:border-transparent bg-white dark:bg-neutral-800 shadow-xl z-[85] animate-dropdown-in"
+                    className="fixed w-64 rounded-xl border border-ink-200 dark:border-ink-800/60 bg-white dark:bg-ink-800 shadow-xl z-[85] animate-dropdown-in"
                     style={{ 
                         left: tenantsPosition.left, 
                         bottom: tenantsPosition.bottom 
@@ -361,18 +361,18 @@ function TenantHub({ onBack, onClose, onOpenCreate, onOpenMembers, onOpenDelete 
     return (
         <div className="p-4 space-y-2">
             <div className="flex items-center gap-1">
-                <span className="text-xs font-medium text-neutral-800 dark:text-neutral-200">Tenants</span>
+                <span className="text-xs font-medium text-ink-800 dark:text-ink-200">Tenants</span>
                 <div className="ml-auto">
-                    <button style={{ fontSize: '11px' }} onClick={() => onOpenCreate?.()} className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-neutral-700 px-1.5 py-1 text-[11px] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-600 cursor-pointer transition-colors" type="button">
+                    <button style={{ fontSize: '11px' }} onClick={() => onOpenCreate?.()} className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-ink-700 px-1.5 py-1 text-[11px] text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-600 cursor-pointer transition-colors" type="button">
                         <PlusIcon className="h-3 w-3"/> New tenant
                     </button>
                 </div>
             </div>
-            <div className="max-h-48 overflow-auto rounded border border-neutral-100 dark:border-transparent">
+            <div className="max-h-48 overflow-auto rounded-xl border border-ink-200 dark:border-ink-800/60">
                 {tenants.length === 0 ? (
-                    <div className="p-2 text-center text-xs text-neutral-500 dark:text-neutral-400">No tenants yet</div>
+                    <div className="p-2 text-center text-xs text-ink-500 dark:text-ink-400">No tenants yet</div>
                 ) : (
-                        <ul ref={listRef} className="divide-y divide-neutral-100 dark:divide-neutral-700">
+                        <ul ref={listRef} className="divide-y divide-ink-100 dark:divide-ink-800">
                         {tenants.map((t) => (
                             <TenantListRow
                                 key={t.id}
@@ -396,14 +396,14 @@ function TenantListRow({ tenant, isCurrent, onSelect, onMembers, onDelete }: { t
     const btnRef = React.useRef<HTMLButtonElement | null>(null)
     const isOwner = tenant.role === 'owner'
     return (
-        <li className={cn('px-2 py-1.5 text-xs flex items-center justify-between', isCurrent && 'bg-neutral-50 dark:bg-neutral-700')}>
-            <button onClick={onSelect} className="truncate text-left w-full text-left cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-600 rounded px-1 py-0.5 transition-colors">
+        <li className={cn('px-2 py-1.5 text-xs flex items-center justify-between', isCurrent && 'bg-ink-50 dark:bg-ink-700')}>
+            <button onClick={onSelect} className="truncate text-left w-full text-left cursor-pointer hover:bg-ink-50 dark:hover:bg-ink-600 rounded px-1 py-0.5 transition-colors">
                 {tenant.name} {isOwner ? <span className="ml-1 rounded bg-yellow-50 text-yellow-700 border border-yellow-200 px-1 py-0 text-[10px]">Owner</span> : null}
             </button>
             {isOwner ? (
                 <div className="shrink-0 inline-flex items-center gap-1">
-                    <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }} className="inline-flex h-5 w-5 items-center justify-center rounded hover:bg-neutral-100 dark:hover:bg-neutral-600 cursor-pointer transition-colors">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 text-neutral-500 dark:text-neutral-400"><path fillRule="evenodd" d="M12 6.75a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm-1.5 7.5a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" clipRule="evenodd"/></svg>
+                    <button ref={btnRef} type="button" onClick={(e) => { e.stopPropagation(); setMenuOpen((v) => !v) }} className="inline-flex h-5 w-5 items-center justify-center rounded hover:bg-ink-100 dark:hover:bg-ink-600 cursor-pointer transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4 text-ink-500 dark:text-ink-400"><path fillRule="evenodd" d="M12 6.75a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm0 6a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm-1.5 7.5a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0z" clipRule="evenodd"/></svg>
                     </button>
                     {menuOpen ? (
                         <MenuPortal anchorRef={btnRef} onClose={() => setMenuOpen(false)}>
@@ -415,7 +415,7 @@ function TenantListRow({ tenant, isCurrent, onSelect, onMembers, onDelete }: { t
                                         setMenuOpen(false);
                                         setTimeout(() => onMembers(), 10);
                                     }} 
-                                    className="flex w-full items-center rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-700 cursor-pointer transition-colors"
+                                    className="flex w-full items-center rounded px-2 py-1.5 hover:bg-ink-50 dark:hover:bg-ink-700 cursor-pointer transition-colors"
                                 >
                                     <span>Members</span>
                                 </button>
@@ -426,7 +426,7 @@ function TenantListRow({ tenant, isCurrent, onSelect, onMembers, onDelete }: { t
                                         setMenuOpen(false);
                                         setTimeout(() => onDelete(), 10);
                                     }} 
-                                    className="flex w-full items-center rounded px-2 py-1.5 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-red-600 dark:text-red-400 cursor-pointer transition-colors"
+                                    className="flex w-full items-center rounded px-2 py-1.5 hover:bg-ink-50 dark:hover:bg-ink-700 text-red-600 dark:text-red-400 cursor-pointer transition-colors"
                                 >
                                     <span>Delete tenant</span>
                                 </button>
@@ -554,12 +554,12 @@ function TenantMembersModal({ open, onClose, tenantId, tenantName }: { open: boo
         <Modal open={open} onClose={onClose} title={`Members — ${tenantName}`} subtitle="Manage access">
             <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                    <div className="text-[11px] text-gray-500 tracking-widest uppercase">Members</div>
+                    <div className="text-[11px] text-ink-500 tracking-widest uppercase">Members</div>
                     <Button size="sm" onClick={() => setInviteOpen(true)}>Invite</Button>
                 </div>
-                <div className="max-h-72 overflow-auto rounded border border-gray-100 dark:border-neutral-700/80">
-                    <table className="w-full text-xs text-neutral-800 dark:text-neutral-100">
-                        <thead className="bg-gray-50 text-gray-600 dark:bg-neutral-800/80 dark:text-neutral-300">
+                <div className="max-h-72 overflow-auto rounded-xl border border-ink-200 dark:border-ink-800/60">
+                    <table className="w-full text-xs text-ink-800 dark:text-ink-50">
+                        <thead className="bg-ink-50 text-ink-600 dark:bg-ink-800/80 dark:text-ink-400">
                             <tr>
                                 <th className="text-left px-2 py-1.5 font-medium">Name</th>
                                 <th className="text-left px-2 py-1.5 font-medium">Email</th>
@@ -567,21 +567,21 @@ function TenantMembersModal({ open, onClose, tenantId, tenantName }: { open: boo
                                 <th className="text-right px-2 py-1.5 font-medium">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-neutral-900/70">
+                        <tbody className="bg-white dark:bg-ink-900/70">
                             {members.length === 0 ? (
-                                <tr><td colSpan={4} className="px-2 py-3 text-center text-gray-500 dark:text-neutral-400">No members</td></tr>
+                                <tr><td colSpan={4} className="px-2 py-3 text-center text-ink-500 dark:text-ink-400">No members</td></tr>
                             ) : members.map((m) => {
                                 const isOwner = m.role === 'owner'
                                 const isSelf = !!(user?.id && m.userId === user.id)
                                 return (
-                                    <tr key={m.userId} className="border-t border-gray-100 dark:border-neutral-800">
+                                    <tr key={m.userId} className="border-t border-ink-100 dark:border-ink-800">
                                         <td className="px-2 py-1.5 truncate">{m.username || '-'}</td>
                                         <td className="px-2 py-1.5 truncate">{m.email}</td>
                                         <td className="px-2 py-1.5">{m.role}</td>
                                         <td className="px-2 py-1.5 text-right">
                                             <button
                                                 onClick={() => handleRemove(m.userId)}
-                                                className={cn('hover:underline transition-colors', (isOwner || isSelf) ? 'text-gray-400 cursor-not-allowed' : 'text-red-600 cursor-pointer')}
+                                                className={cn('hover:underline transition-colors', (isOwner || isSelf) ? 'text-ink-400 cursor-not-allowed' : 'text-red-600 cursor-pointer')}
                                                 disabled={isOwner || isSelf}
                                                 title={isOwner ? 'Cannot remove owner' : (isSelf ? 'Cannot remove yourself' : 'Remove member')}
                                             >
@@ -679,7 +679,7 @@ function MenuPortal({ anchorRef, onClose, children }: { anchorRef: React.RefObje
     }, [onClose, anchorRef])
     if (typeof document === 'undefined') return null
     return createPortal(
-        <div id="tenant-menu-popover" style={{ position: 'fixed', left: pos.left, top: pos.top, zIndex: 87 }} className="min-w-[160px] overflow-hidden rounded-md border border-neutral-200 dark:border-transparent bg-white dark:bg-neutral-800 shadow-xl">
+        <div id="tenant-menu-popover" style={{ position: 'fixed', left: pos.left, top: pos.top, zIndex: 87 }} className="min-w-[160px] overflow-hidden rounded-xl border border-ink-200 dark:border-ink-800/60 bg-white dark:bg-ink-800 shadow-xl">
             {children}
         </div>,
         document.body
