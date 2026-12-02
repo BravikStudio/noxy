@@ -75,7 +75,7 @@ export function AuthPage() {
 
                 {/* Logo top-left */}
                 <div className="absolute left-8 top-8 inline-flex items-center z-10">
-                    <img src="/banner.png" alt="Noxy Logo" className="h-8" />
+                    <img src="/banner.png" alt="Noxy Logo" className="h-12" />
                 </div>
 
                 {/* Bottom copy/links */}
