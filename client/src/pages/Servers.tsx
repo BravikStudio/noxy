@@ -204,8 +204,8 @@ export function ServersPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">Servers</h1>
-                    <p className="text-sm text-neutral-600 dark:text-neutral-400">Manage servers for the selected tenant</p>
+                    <h1 className="text-2xl font-semibold text-ink-900 dark:text-ink-50">Servers</h1>
+                    <p className="text-sm text-ink-600 dark:text-ink-400">Manage servers for the selected tenant</p>
                 </div>
                 <Button onClick={openCreateModal} className="flex items-center gap-2 shrink-0">
                     <PlusIcon className="w-4 h-4" />
@@ -215,22 +215,22 @@ export function ServersPage() {
 
             <Card>
                 <div className="overflow-hidden">
-                    <table className="min-w-full divide-y divide-neutral-200 dark:divide-neutral-700">
-                        <thead className="bg-neutral-50 dark:bg-neutral-800/50">
+                    <table className="min-w-full divide-y divide-ink-200 dark:divide-ink-800">
+                        <thead className="bg-ink-50 dark:bg-ink-800/50">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-ink-500 dark:text-ink-400 uppercase tracking-wider">
                                     Name
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-ink-500 dark:text-ink-400 uppercase tracking-wider">
                                     Egg
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-ink-500 dark:text-ink-400 uppercase tracking-wider">
                                     Resources
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-ink-500 dark:text-ink-400 uppercase tracking-wider">
                                     Location
                                 </th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                                <th className="px-6 py-3 text-left text-xs font-medium text-ink-500 dark:text-ink-400 uppercase tracking-wider">
                                     Created
                                 </th>
                                 <th className="relative px-6 py-3">
@@ -238,37 +238,37 @@ export function ServersPage() {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="bg-white dark:bg-neutral-900/50 divide-y divide-neutral-200 dark:divide-neutral-700">
+                        <tbody className="bg-white dark:bg-ink-900/50 divide-y divide-ink-200 dark:divide-ink-800">
                             {servers.map((server) => (
-                                <tr key={server.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                                <tr key={server.id} className="hover:bg-ink-50 dark:hover:bg-ink-800/50">
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                                        <div className="text-sm font-medium text-ink-900 dark:text-ink-50">
                                             {server.name}
                                         </div>
 
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                                        <div className="text-sm text-ink-900 dark:text-ink-50">
                                             {eggs.find(e => e.eggId === server.eggId)?.name || `Egg ${server.eggId}`}
                                         </div>
-                                        <div className="text-sm text-neutral-500 dark:text-neutral-400">
+                                        <div className="text-sm text-ink-500 dark:text-ink-400">
                                             {server.dockerImage}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                                        <div className="text-sm text-ink-900 dark:text-ink-50">
                                             {server.memoryMb}MB RAM
                                         </div>
-                                        <div className="text-sm text-neutral-500 dark:text-neutral-400">
+                                        <div className="text-sm text-ink-500 dark:text-ink-400">
                                             {server.diskMb}MB Disk • {server.cpuPercent}% CPU
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                                        <div className="text-sm text-ink-900 dark:text-ink-50">
                                             {locations.find(l => l.id === server.locationId)?.name || `Location ${server.locationId}`}
                                         </div>
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 dark:text-neutral-400">
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-ink-500 dark:text-ink-400">
                                         {new Date(server.createdAt).toLocaleDateString()}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -298,8 +298,8 @@ export function ServersPage() {
                     
                     {servers.length === 0 && (
                         <div className="text-center py-12">
-                            <p className="text-sm text-neutral-500 dark:text-neutral-400">No servers found</p>
-                            <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Create your first server to get started</p>
+                            <p className="text-sm text-ink-500 dark:text-ink-400">No servers found</p>
+                            <p className="text-xs text-ink-400 dark:text-ink-500 mt-1">Create your first server to get started</p>
                         </div>
                     )}
                 </div>
@@ -421,7 +421,7 @@ export function ServersPage() {
                 title="Delete Server"
             >
                 <div className="space-y-4">
-                    <p className="text-sm text-neutral-600 dark:text-neutral-400">
+                    <p className="text-sm text-ink-600 dark:text-ink-400">
                         Are you sure you want to delete <strong>{serverToDelete?.name}</strong>? This action cannot be undone.
                     </p>
                     

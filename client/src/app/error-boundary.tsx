@@ -35,11 +35,11 @@ export class ErrorBoundary extends React.Component<
       return this.props.fallback ? (
         this.props.fallback
       ) : (
-        <div className="bg-neutral-100 h-screen flex flex-col items-center justify-center min-h-[50vh] text-center p-6">
+        <div className="bg-ink-100 h-screen flex flex-col items-center justify-center min-h-[50vh] text-center p-6">
           <h1 className="text-2xl font-semibold text-black">
             Couldn't render this page.
           </h1>
-          <p className="text-neutral-600 uppercase text-sm tracking-widest mt-2" style={{ fontFamily: 'Space Mono, sans-serif' }}>
+          <p className="text-ink-600 uppercase text-sm tracking-widest mt-2" style={{ fontFamily: 'Space Mono, sans-serif' }}>
             Error: {this.state.error?.message || "An unexpected error occurred."}
           </p>
         </div>

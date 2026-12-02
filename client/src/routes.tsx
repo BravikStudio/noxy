@@ -52,7 +52,7 @@ function Layout() {
                         ? (isCollapsed ? "pt-20 pl-5 pr-4" : "pl-0")
                         : (isCollapsed ? "pl-5" : "pl-64")
                 )}>
-				<div className="mx-auto bg-neutral-50/90 dark:bg-gradient-to-t dark:from-neutral-900 dark:to-neutral-900 m-1 rounded-lg border border-neutral-200/50 dark:border-transparent p-6 min-h-screen">
+				<div className="mx-auto bg-ink-50/90 dark:bg-gradient-to-t dark:from-ink-900 dark:to-ink-900 m-1 rounded-lg border border-ink-200/50 dark:border-transparent p-6 min-h-screen">
                         <PageTransition>
                             <Outlet />
                         </PageTransition>

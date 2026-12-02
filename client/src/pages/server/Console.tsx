@@ -588,10 +588,10 @@ export function ConsolePage() {
                     <Card className="max-w-md mx-4">
                         <CardContent className="p-6 text-center">
                             <ExclamationTriangleIcon className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-                            <h3 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
+                            <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-50 mb-2">
                                 Connection failed
                             </h3>
-                            <p className="text-neutral-600 dark:text-neutral-400 mb-6">
+                            <p className="text-ink-600 dark:text-ink-400 mb-6">
                                 Unable to connect to the server console. Please check your connection and try again.
                             </p>
                             <div className="flex gap-3 justify-center">
@@ -620,7 +620,7 @@ export function ConsolePage() {
                 <div className="flex items-start justify-between">
                     <div className="space-y-2">
                         <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+                            <h1 className="text-2xl font-semibold text-ink-900 dark:text-ink-50">
                                 {server.name}
                             </h1>
                             <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide ${getStatusColor(serverStatus)}`}>
@@ -629,9 +629,9 @@ export function ConsolePage() {
                             </div>
                         </div>
                         <div className="flex items-center gap-6 text-sm">
-                            <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
+                            <div className="flex items-center gap-2 text-ink-600 dark:text-ink-400">
                                 <span className="font-medium">Node:</span>
-                                <span className="font-mono bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded text-xs">
+                                <span className="font-mono bg-ink-100 dark:bg-ink-800 px-2 py-0.5 rounded text-xs">
                                     {server.node || 'Unknown'}
                                 </span>
                             </div>
@@ -647,18 +647,18 @@ export function ConsolePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card className="relative overflow-hidden">
                     <CardContent className="p-4">
-                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-ink-500 dark:text-ink-400">
                             Memory
                         </div>
-                        <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+                        <div className="text-lg font-semibold text-ink-900 dark:text-ink-50">
                             {stats ? formatBytes(stats.memory_bytes) : 'N/A'}
                         </div>
-                        <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                        <div className="text-xs text-ink-500 dark:text-ink-400">
                             Limit: {resources ? formatBytes(resources.memory * 1024 * 1024) : 'N/A'}
                         </div>
                     </CardContent>
 					{stats && resources && (
-						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-full">
+						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-ink-100 dark:bg-ink-800 rounded-full">
 							<div
 								className="relative h-full bg-black dark:bg-white rounded-full transition-all duration-700 ease-in-out"
 								style={{ width: `${Math.min(100, (stats.memory_bytes / (resources.memory * 1024 * 1024)) * 100)}%` }}
@@ -671,18 +671,18 @@ export function ConsolePage() {
 
                 <Card className="relative overflow-hidden">
                     <CardContent className="p-4">
-                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-ink-500 dark:text-ink-400">
                             CPU
                         </div>
-                        <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+                        <div className="text-lg font-semibold text-ink-900 dark:text-ink-50">
                             {stats ? `${stats.cpu_absolute.toFixed(1)}%` : 'N/A'}
                         </div>
-                        <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                        <div className="text-xs text-ink-500 dark:text-ink-400">
                             Limit: {resources ? `${resources.cpu}%` : 'N/A'}
                         </div>
                     </CardContent>
 					{stats && resources && (
-						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-full">
+						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-ink-100 dark:bg-ink-800 rounded-full">
 							<div
 								className="relative h-full bg-black dark:bg-white rounded-full transition-all duration-700 ease-in-out"
 								style={{ width: `${Math.min(100, (stats.cpu_absolute / resources.cpu) * 100)}%` }}
@@ -695,18 +695,18 @@ export function ConsolePage() {
 
                 <Card className="relative overflow-hidden">
                     <CardContent className="p-4">
-                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-ink-500 dark:text-ink-400">
                             Disk
                         </div>
-                        <div className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">
+                        <div className="text-lg font-semibold text-ink-900 dark:text-ink-50">
                             {stats ? formatBytes(stats.disk_bytes) : 'N/A'}
                         </div>
-                        <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                        <div className="text-xs text-ink-500 dark:text-ink-400">
                             Limit: {resources ? formatBytes(resources.disk * 1024 * 1024) : 'N/A'}
                         </div>
                     </CardContent>
 					{stats && resources && (
-						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-full">
+						<div className="absolute bottom-0 left-0 right-0 h-0.5 bg-ink-100 dark:bg-ink-800 rounded-full">
 							<div
 								className="relative h-full bg-black dark:bg-white rounded-full transition-all duration-700 ease-in-out"
 								style={{ width: `${Math.min(100, (stats.disk_bytes / (resources.disk * 1024 * 1024)) * 100)}%` }}
@@ -719,19 +719,19 @@ export function ConsolePage() {
 
                 <Card className="relative overflow-hidden">
                     <CardContent className="p-4">
-                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+                        <div className="flex mt-4 items-center gap-2 text-sm font-medium text-ink-500 dark:text-ink-400">
                             Network
                         </div>
-                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                        <div className="text-sm text-ink-900 dark:text-ink-50">
                             ↓ {stats ? formatBytes(stats.network.rx_bytes) : 'N/A'}
                         </div>
-                        <div className="text-sm text-neutral-900 dark:text-neutral-100">
+                        <div className="text-sm text-ink-900 dark:text-ink-50">
                             ↑ {stats ? formatBytes(stats.network.tx_bytes) : 'N/A'}
                         </div>
                     </CardContent>
 					{stats && (stats.network.rx_bytes + stats.network.tx_bytes > 0) && (
 						<div className="absolute bottom-0 left-0 right-0 h-0.5">
-							<div className="absolute inset-0 rounded-full bg-neutral-100 dark:bg-neutral-800" />
+							<div className="absolute inset-0 rounded-full bg-ink-100 dark:bg-ink-800" />
 							<div
 								className="absolute left-0 top-0 bottom-0 bg-yellow-400 rounded-l-full transition-all duration-700 ease-in-out"
 								style={{ width: `${(stats.network.rx_bytes / (stats.network.rx_bytes + stats.network.tx_bytes)) * 100}%` }}
@@ -770,7 +770,7 @@ export function ConsolePage() {
                         {/* Empty State */}
                         {!hasLogs && connected && (
                             <div className="absolute inset-4 flex items-center justify-center">
-                                <div className="text-center text-neutral-400">
+                                <div className="text-center text-ink-400">
                                     <div className="flex items-center justify-center">
                                         <div className="flex rounded-lg p-4 bg-white/10">
                                             <CommandLineIcon className="w-5 h-5" />
@@ -802,7 +802,7 @@ export function ConsolePage() {
                                 className="bg-white/10 px-4 border-l border-white/5 py-4 hover:bg-white/15 transition-all duration-300 cursor-pointer hover:text-white rounded-r-xl placeholder-neutral-400 outline-none text-white"
                                 style={{ fontSize: '14px', fontWeight: '500' }}
                             >
-                                <ArrowUpRightIcon className="w-3 h-3 text-neutral-300" />
+                                <ArrowUpRightIcon className="w-3 h-3 text-ink-300" />
                             </button>
                         </form>
                     </div>

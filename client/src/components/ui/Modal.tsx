@@ -65,16 +65,16 @@ export function Modal({ open, onClose, title, subtitle, children, className, zIn
 			<div className="absolute inset-0 grid place-items-center p-8 pointer-events-none">
 				<div
 					className={cn(
-						'relative w-[480px] max-w-[96vw] pointer-events-auto origin-center rounded-lg bg-white dark:bg-neutral-900 shadow-2xl cursor-auto',
+						'relative w-[480px] max-w-[96vw] pointer-events-auto origin-center rounded-lg bg-white dark:bg-ink-900 shadow-2xl cursor-auto',
 						!open && isAnimating ? 'animate-modal-out' : 'animate-modal-in',
 						className
 					)}
 					onClick={(e) => e.stopPropagation()}
 				>
 				{title && (
-					<div className="px-4 py-3 border-b border-neutral-200/70 dark:border-transparent">
-							<div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{title}</div>
-							{subtitle && <div className="hidden text-[11px] text-neutral-500 dark:text-neutral-400 tracking-widest uppercase">{subtitle}</div>}
+					<div className="px-4 py-3 border-b border-ink-200/70 dark:border-transparent">
+							<div className="text-sm font-semibold text-ink-900 dark:text-ink-50">{title}</div>
+							{subtitle && <div className="hidden text-[11px] text-ink-500 dark:text-ink-400 tracking-widest uppercase">{subtitle}</div>}
 						</div>
 					)}
 					<div className={cn("p-4", !title && "pt-4")}>

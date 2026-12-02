@@ -33,14 +33,14 @@ export function SidebarGripHandle({ className }: FloatingSidebarToggleProps) {
         // Beveled right edge for a diagonal cut
         '[clip-path:polygon(0_0,calc(100%_-_8px)_0,100%_8px,100%_calc(100%_-_8px),calc(100%_-_8px)_100%,0_100%)]',
         // Borders and surface
-        'border border-neutral-200/60 dark:border-neutral-700/60 border-l-0',
-        'backdrop-blur-md bg-white/90 dark:bg-neutral-900/85',
+        'border border-ink-200/60 dark:border-ink-800/60 border-l-0',
+        'backdrop-blur-md bg-white/90 dark:bg-ink-900/85',
         // Textures: thinner, denser diagonal stripes + subtle sheen (less bright in dark)
         "[background-image:repeating-linear-gradient(135deg,rgba(0,0,0,0.06)_0px,rgba(0,0,0,0.06)_2px,transparent_2px,transparent_5px),linear-gradient(180deg,rgba(255,255,255,0.35),rgba(255,255,255,0.0))]",
         "dark:[background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.10)_0px,rgba(255,255,255,0.10)_2px,transparent_2px,transparent_5px),linear-gradient(180deg,rgba(255,255,255,0.06),rgba(255,255,255,0.0))]",
         // Interaction
         'transition-[width,box-shadow,background-color] duration-200 ease-out hover:w-[18px] md:hover:w-[14px] shadow-lg hover:shadow-xl focus:outline-none',
-        'focus:ring-2 focus:ring-neutral-900 dark:focus:ring-neutral-100 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950',
+        'focus:ring-2 focus:ring-ink-900 dark:focus:ring-ink-50 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950',
         'touch-pan-y',
         className
       )}

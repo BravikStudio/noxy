@@ -51,9 +51,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
     }
 
     const base =
-        'w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-white/90 dark:bg-neutral-800/80 px-2 py-1.5 text-xs text-neutral-900 dark:text-neutral-100 shadow-xs transition '
-        + 'hover:border-neutral-400 dark:hover:border-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-neutral-950 '
-        + 'focus-visible:border-neutral-400 dark:focus-visible:border-neutral-500 disabled:opacity-60 disabled:cursor-not-allowed'
+        'w-full rounded-md border border-ink-300 dark:border-ink-700 bg-white/90 dark:bg-ink-800/80 px-2 py-1.5 text-xs text-ink-900 dark:text-ink-50 shadow-xs transition '
+        + 'hover:border-ink-400 dark:hover:border-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-900 dark:focus-visible:ring-ink-50 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-ink-950 '
+        + 'focus-visible:border-ink-400 dark:focus-visible:border-ink-500 disabled:opacity-60 disabled:cursor-not-allowed'
 
     const error = invalid
         ? 'border-red-500 focus-visible:ring-red-600 focus-visible:border-red-600'
@@ -79,19 +79,19 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                 style={{ fontSize: '13px' }}
                 {...props}
             >
-                <span className={selectedOption ? 'text-neutral-900 dark:text-neutral-100' : 'text-neutral-400 dark:text-neutral-500'}>
+                <span className={selectedOption ? 'text-ink-900 dark:text-ink-50' : 'text-ink-400 dark:text-ink-500'}>
                     {selectedOption ? selectedOption.label : placeholder}
                 </span>
                 <ChevronDownIcon 
                     className={cn(
-                        'w-4 h-4 text-neutral-400 dark:text-neutral-500 transition-transform',
+                        'w-4 h-4 text-ink-400 dark:text-ink-500 transition-transform',
                         isOpen && 'rotate-180'
                     )} 
                 />
             </button>
 
             {isOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-md shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-50 w-full mt-1 bg-white dark:bg-ink-800 border border-ink-300 dark:border-ink-700 rounded-md shadow-lg max-h-60 overflow-auto">
                     {options.map((option) => (
                         <button
                             key={option.value}
@@ -100,18 +100,18 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
                             onClick={() => !option.disabled && handleSelect(option.value)}
                             className={cn(
                                 'w-full px-2 py-1.5 text-left text-xs transition-colors flex items-center justify-between',
-                                'hover:bg-neutral-100 dark:hover:bg-neutral-700',
-                                'focus:bg-neutral-100 dark:focus:bg-neutral-700 focus:outline-none',
+                                'hover:bg-ink-100 dark:hover:bg-ink-700',
+                                'focus:bg-ink-100 dark:focus:bg-ink-700 focus:outline-none',
                                 'disabled:opacity-50 disabled:cursor-not-allowed',
-                                value === option.value && 'bg-neutral-50 dark:bg-neutral-700/50'
+                                value === option.value && 'bg-ink-50 dark:bg-ink-700/50'
                             )}
                             style={{ fontSize: '13px' }}
                         >
-                            <span className="text-neutral-900 dark:text-neutral-100">
+                            <span className="text-ink-900 dark:text-ink-50">
                                 {option.label}
                             </span>
                             {value === option.value && (
-                                <CheckIcon className="w-4 h-4 text-neutral-600 dark:text-neutral-400" />
+                                <CheckIcon className="w-4 h-4 text-ink-600 dark:text-ink-400" />
                             )}
                         </button>
                     ))}

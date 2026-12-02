@@ -21,7 +21,7 @@ export function CardTitle({ className, ...props }: CardTitleProps) {
 }
 
 export function CardDescription({ className, ...props }: CardDescriptionProps) {
-    return <p className={cn('mt-1 text-sm text-neutral-700 dark:text-neutral-300 tracking-medium', className)} {...props} />
+    return <p className={cn('mt-1 text-sm text-ink-700 dark:text-ink-400 tracking-medium', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: CardContentProps) {

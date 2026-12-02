@@ -51,7 +51,7 @@ interface TabsListProps {
 
 export function TabsList({ children, className }: TabsListProps) {
     return (
-        <div className={cn('inline-flex h-4 items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800 p-1 text-neutral-500 dark:text-neutral-400', className)}>
+        <div className={cn('inline-flex h-4 items-center justify-center rounded-full bg-ink-100 dark:bg-ink-800 p-1 text-ink-500 dark:text-ink-400', className)}>
             {children}
         </div>
     )
@@ -76,8 +76,8 @@ export function TabsTrigger({ value, children, className }: TabsTriggerProps) {
             className={cn(
                 'inline-flex items-center cursor-pointer justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-offset-white dark:ring-offset-neutral-950 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-neutral-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
                 isActive 
-                    ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100' 
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100',
+                    ? 'bg-white dark:bg-neutral-700 text-ink-900 dark:text-ink-50' 
+                    : 'text-ink-600 dark:text-ink-400 hover:text-ink-900 dark:hover:text-ink-50',
                 className
             )}
         >

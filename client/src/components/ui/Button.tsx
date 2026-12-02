@@ -11,10 +11,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
-	primary: 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-60',
-	secondary: 'bg-neutral-100 dark:bg-neutral-800 outline-transparent text-neutral-900 dark:text-neutral-100 hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-60',
+	primary: 'bg-ink-900 dark:bg-ink-50 text-white dark:text-ink-900 hover:bg-ink-800 dark:hover:bg-ink-200 disabled:opacity-60',
+	secondary: 'bg-ink-100 dark:bg-ink-800 outline-transparent text-ink-900 dark:text-ink-50 hover:bg-ink-200 dark:hover:bg-ink-700 disabled:opacity-60',
 	destructive: 'bg-red-500 dark:bg-red-600 text-white hover:bg-red-600 dark:hover:bg-red-700 disabled:opacity-60',
-	ghost: 'bg-transparent outline-none text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100/80 dark:hover:bg-neutral-800/80 disabled:opacity-60',
+	ghost: 'bg-transparent outline-none text-ink-900 dark:text-ink-50 hover:bg-ink-100/80 dark:hover:bg-ink-800/80 disabled:opacity-60',
 	link: 'bg-transparent text-blue-600 dark:text-blue-400 underline underline-offset-2 disabled:opacity-60',
 }
 

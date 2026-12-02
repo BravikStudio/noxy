@@ -141,9 +141,9 @@ export function Tooltip({
         className={cn(
           'fixed z-[9999] pointer-events-none select-none',
           'px-2 py-1.5 text-xs font-medium',
-          'bg-neutral-900 dark:bg-neutral-100',
-          'text-white dark:text-neutral-900',
-          'rounded-md shadow-lg border border-neutral-800 dark:border-neutral-200',
+          'bg-ink-900 dark:bg-ink-50',
+          'text-white dark:text-ink-900',
+          'rounded-md shadow-lg border border-ink-800 dark:border-ink-200',
           'max-w-xs whitespace-nowrap',
           // Animations
           phase === 'out' && 'animate-tooltip-out',
@@ -165,8 +165,8 @@ export function Tooltip({
         <div 
           className={cn(
             'absolute w-2 h-2 rotate-45',
-            'bg-neutral-900 dark:bg-neutral-100',
-            'border-neutral-800 dark:border-neutral-200',
+            'bg-ink-900 dark:bg-ink-50',
+            'border-ink-800 dark:border-ink-200',
             placement === 'top' && 'top-full left-1/2 -translate-x-1/2 -translate-y-1/2 border-r border-b',
             placement === 'bottom' && 'bottom-full left-1/2 -translate-x-1/2 translate-y-1/2 border-l border-t',
             placement === 'left' && 'left-full top-1/2 -translate-x-1/2 -translate-y-1/2 border-t border-r',
