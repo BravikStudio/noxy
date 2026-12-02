@@ -81,14 +81,14 @@ export function AppRoutes() {
             {/* App routes with navbar/layout */}
             <Route element={<Layout />}>
 				<Route element={<PrivateRoute />}>
-					<Route index element={<DashboardPage />} />
+					<Route path="dashboard" element={<DashboardPage />} />
                     <Route path="servers" element={<ServersPage />} />
                     <Route path="server/:serverId/*" element={<ServerRoutes />} />
                     <Route path="wallet" element={<WalletPage />} />
 					<Route path="account" element={<AccountPage />} />
 					<Route path="admin" element={<AdminPage />} />
 				</Route>
-				<Route path="*" element={<Navigate to="/" replace />} />
+				<Route path="*" element={<Navigate to="/dashboard" replace />} />
 			</Route>
 		</Routes>
 	)

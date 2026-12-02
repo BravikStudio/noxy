@@ -84,7 +84,7 @@ export function AuthPage() {
                         <div className="text-sm font-semibold text-white">Self-hosted game servers with Noxy</div>
                         <div className="mt-1 text-xs text-neutral-400">Deploy, monitor, and scale your servers from a single dashboard.</div>
                         <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium">
-                            <Link to="/" className="text-white underline underline-offset-4">Home</Link>
+                            <Link to="/dashboard" className="text-white underline underline-offset-4">Home</Link>
                             <Link to={switchUrl} className="text-white underline underline-offset-4">{switchLabel}</Link>
                             <a href="https://docs.example.com" target="_blank" rel="noreferrer" className="text-white underline underline-offset-4">Docs</a>
                         </div>

@@ -92,7 +92,7 @@ export function Sidebar() {
                         : (isCollapsed ? "opacity-0 pointer-events-none" : "opacity-100")
                 )}>
                     <div className="mb-2 px-1.5 flex items-center justify-between gap-2">
-                        <Link to="/">
+                        <Link to="/dashboard">
                             <img src="/logo.png" alt="Noxy Logo" className="h-5 invert dark:invert-0" />
                         </Link>
                         <Tooltip content="Close sidebar" placement="right">
@@ -108,7 +108,7 @@ export function Sidebar() {
                     <nav className="mt-1 relative space-y-0.5">
                         <span className="text-[10px] font-medium text-neutral-500 tracking-widest pb-2 ml-2 dark:text-neutral-400" style={{ fontFamily: 'Space Mono, sans-serif' }}>HOSTING</span>
                         <div className="w-full mt-1">
-                            <Link to="/" className={linkClass('/')}> <HomeIcon strokeWidth={2} className="h-4 w-4"/> <span>Dashboard</span></Link>
+                            <Link to="/dashboard" className={linkClass('/dashboard')}> <HomeIcon strokeWidth={2} className="h-4 w-4"/> <span>Dashboard</span></Link>
                         </div>
                         <Link to="/servers" className={linkClass('/servers')}> <ServerStackIcon strokeWidth={2} className="h-4 w-4"/> <span>Servers</span></Link>
                         {user?.isAdmin ? (
