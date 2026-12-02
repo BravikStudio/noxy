@@ -87,11 +87,11 @@ describe('MQTTProvider', () => {
       return mockMqttClient;
     });
 
-    mockMqttClient.subscribe.mockImplementation((topic, options, callback) => {
+    mockMqttClient.subscribe.mockImplementation((_topic: string, options: unknown, callback: unknown) => {
       if (typeof options === 'function') {
-        setTimeout(() => options(null), 0);
-      } else if (callback) {
-        setTimeout(() => callback(null), 0);
+        (options as (e: Error | null) => void)(null);
+      } else if (typeof callback === 'function') {
+        (callback as (e: Error | null) => void)(null);
       }
       return mockMqttClient;
     });
@@ -191,16 +191,23 @@ describe('MQTTProvider', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('connection-status')).toBeDefined();
+      expect(mockMqttClient.subscribe).toHaveBeenCalledTimes(4);
     });
 
     // Simulate receiving a message
     if (messageHandler) {
+      // Monta o payload no formato esperado pelo decryptData: base64(XOR(original, key))
+      const key = mockConfig.encryptionKey.slice(0, 64);
+      const original = JSON.stringify({ id: 'server-456', name: 'Test Server' });
+      let xorPayload = '';
+      for (let i = 0; i < original.length; i++) {
+        xorPayload += String.fromCharCode(original.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+      }
       const mockMessage = {
         type: 'server_created',
         timestamp: new Date().toISOString(),
         data: {
-          encrypted: btoa(JSON.stringify({ id: 'server-456', name: 'Test Server' })),
+          encrypted: btoa(xorPayload),
           iv: 'mock-iv',
           tag: 'mock-tag'
         },
@@ -208,7 +215,7 @@ describe('MQTTProvider', () => {
         tenantId: tenantId
       };
 
-      act(() => {
+      await act(async () => {
         messageHandler!(
           `noxy/tenant/${tenantId}/servers/updates`,
           Buffer.from(JSON.stringify(mockMessage))
@@ -225,17 +232,27 @@ describe('MQTTProvider', () => {
   it('should unsubscribe when component unmounts', async () => {
     const tenantId = 'tenant-123';
 
-    const { unmount } = render(
+    const { rerender } = render(
       <MQTTProvider config={mockConfig}>
         <TestTenantUpdatesComponent tenantId={tenantId} />
       </MQTTProvider>
     );
 
     await waitFor(() => {
-      expect(mockMqttClient.subscribe).toHaveBeenCalled();
+      expect(mockMqttClient.subscribe).toHaveBeenCalledTimes(4);
     });
 
-    unmount();
+    // Aguarda conclusão assíncrona das assinaturas antes do cleanup
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Desmonta o assinante (child) — o cleanup deve disparar unsubscribe
+    rerender(
+      <MQTTProvider config={mockConfig}>
+        {null}
+      </MQTTProvider>
+    );
 
     await waitFor(() => {
       expect(mockMqttClient.unsubscribe).toHaveBeenCalledWith(

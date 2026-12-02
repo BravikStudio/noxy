@@ -46,7 +46,7 @@ export function MQTTProvider({ children, config, onConnectionError }: MQTTProvid
   const [client, setClient] = useState<MqttClient | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [subscribedTenants, setSubscribedTenants] = useState<Set<string>>(new Set());
-  const [updateCallbacks, setUpdateCallbacks] = useState<Array<(update: LiveUpdate) => void>>([]);
+  const updateCallbacksRef = useRef<Array<(update: LiveUpdate) => void>>([]);
   const { user, token } = useAuth();
   const connectionSignatureRef = useRef<string | null>(null);
   const isConnectingRef = useRef<boolean>(false);
@@ -115,7 +115,7 @@ export function MQTTProvider({ children, config, onConnectionError }: MQTTProvid
         };
 
         // Call all registered callbacks
-        updateCallbacks.forEach(callback => {
+        updateCallbacksRef.current.forEach(callback => {
           try {
             callback(update);
           } catch (error) {
@@ -266,11 +266,11 @@ export function MQTTProvider({ children, config, onConnectionError }: MQTTProvid
   }, [client]);
 
   const onUpdate = useCallback((callback: (update: LiveUpdate) => void) => {
-    setUpdateCallbacks(prev => [...prev, callback]);
-    
+    updateCallbacksRef.current = [...updateCallbacksRef.current, callback];
+
     // Return cleanup function
     return () => {
-      setUpdateCallbacks(prev => prev.filter(cb => cb !== callback));
+      updateCallbacksRef.current = updateCallbacksRef.current.filter(cb => cb !== callback);
     };
   }, []);
 
