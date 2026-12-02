@@ -1,0 +1,535 @@
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import type { AppEnv } from '../../lib/hono-env';
+import type { ModuleRegisterContext, NoxyModule } from '../../../types/index';
+import { createHash } from 'node:crypto';
+import { createAgentClient, getRuntimeNodeToken } from '../../lib/node-system';
+import { issueConsoleTicket, normalizeStats, upgradeConsoleSocket } from '../../lib/console-ws';
+
+export const manifest = {
+  name: 'ApiClient',
+  author: 'Noxy',
+  targetVersion: '15.0.0',
+  description: 'Client API (bearer/API key)',
+  dependencies: ['Core'],
+} as const;
+
+const router = new Hono<AppEnv>();
+
+async function resolveClientUser(c: Context<AppEnv>): Promise<string | null> {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const sessions = c.get('sessions') as AppEnv['Variables']['sessions'];
+  const auth = c.req.header('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return null;
+  if (token.startsWith('nx_')) {
+    const i = token.indexOf('.');
+    if (i < 1) return null;
+    const identifier = token.slice(0, i);
+    const secret = token.slice(i + 1);
+    if (!identifier || !secret) return null;
+    const tokenHash = createHash('sha256').update(`${identifier}.${secret}`, 'utf8').digest('hex');
+    const rows = await client`SELECT userId FROM user_api_keys WHERE identifier = ${identifier} AND tokenHash = ${tokenHash} LIMIT 1`;
+    const uid = rows?.[0]?.userId as string | undefined;
+    if (!uid) return null;
+    await client`UPDATE user_api_keys SET lastUsedAt = NOW() WHERE identifier = ${identifier}`.catch(() => {});
+    return uid;
+  }
+  const sess = await sessions.verify(token as string);
+  return sess?.userId ?? null;
+}
+
+async function canAccessServer(c: Context<AppEnv>, uid: string, serverId: string) {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`
+    SELECT s.* FROM servers s
+    INNER JOIN tenants t ON t.id = s.tenantId
+    WHERE s.id = ${serverId} AND t.ownerUserId = ${uid}
+    LIMIT 1
+  `;
+  if (rows?.[0]) return rows[0] as Record<string, unknown>;
+  const r2 = await client`
+    SELECT s.* FROM servers s
+    INNER JOIN server_subusers su ON su.serverId = s.id AND su.userId = ${uid}
+    WHERE s.id = ${serverId}
+    LIMIT 1
+  `;
+  return (r2?.[0] as Record<string, unknown> | undefined) ?? null;
+}
+
+async function resolveAgent(c: Context<AppEnv>, srv: Record<string, unknown>) {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) throw new Error('Server not linked to node/runtime');
+  const token = getRuntimeNodeToken(nodeId);
+  if (!token) throw new Error('No runtime agent token for node');
+  const [node] = await client`SELECT baseUrl FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) throw new Error('Node missing');
+  return { agent: createAgentClient(node.baseUrl, token), runtimeId };
+}
+
+router.use('*', async (c, next) => {
+  const uid = await resolveClientUser(c);
+  if (!uid) return c.json({ errors: [{ code: 'Unauthorized', detail: 'Authentication required' }] }, 401);
+  c.set('clientUserId' as never, uid as never);
+  await next();
+});
+
+router.get('/', (c) => c.json({ meta: { apiVersion: 'v1', skeleton: false } }));
+
+router.get('/servers', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`
+    SELECT DISTINCT s.id, s.tenantId, s.name, s.externalId, s.nodeId, s.status, s.suspended, s.memoryMb, s.diskMb, s.cpuPercent, s.createdAt
+    FROM servers s
+    INNER JOIN tenants t ON t.id = s.tenantId
+    LEFT JOIN server_subusers su ON su.serverId = s.id
+    WHERE t.ownerUserId = ${uid} OR su.userId = ${uid}
+    ORDER BY s.createdAt DESC
+  `;
+  return c.json({ data: rows, meta: { total: rows.length } });
+});
+
+router.get('/servers/:id', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const row = await canAccessServer(c, uid, id);
+  if (!row) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  return c.json({ attributes: row });
+});
+
+router.post('/servers/:id/power', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  if (srv.suspended) return c.json({ errors: [{ code: 'Forbidden', detail: 'Server is suspended' }] }, 403);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const signal = String(body['signal'] ?? body['action'] ?? '').trim().toLowerCase();
+  const action = signal === 'kill' ? 'stop' : signal;
+  if (!['start', 'stop', 'restart'].includes(action)) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'signal/action must be start|stop|restart|kill' }] }, 400);
+  }
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) return c.json({ errors: [{ code: 'BadRequest', detail: 'Server not linked to node/runtime' }] }, 400);
+  const agentToken = String(body['agentToken'] ?? c.req.query('agentToken') ?? '').trim();
+  if (!agentToken) return c.json({ errors: [{ code: 'BadRequest', detail: 'agentToken required in body or query' }] }, 400);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  const hashNodeToken = c.get('hashNodeToken');
+  if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+  try {
+    const agent = createAgentClient(node.baseUrl, agentToken);
+    if (action === 'start') await agent.startInstance(runtimeId);
+    else if (action === 'stop') await agent.stopInstance(runtimeId);
+    else await agent.restartInstance(runtimeId);
+    const st = await agent.getInstanceStatus(runtimeId);
+    await client`UPDATE servers SET status = ${st.status}, updatedAt = NOW() WHERE id = ${id}`;
+    return c.json({ attributes: { status: st.status } });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'power failed' }] }, 502);
+  }
+});
+
+router.get('/servers/:id/resources', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) return c.json({ errors: [{ code: 'BadRequest', detail: 'Server not linked to node/runtime' }] }, 400);
+  const token = getRuntimeNodeToken(nodeId);
+  if (!token) return c.json({ errors: [{ code: 'BadRequest', detail: 'No runtime agent token for node' }] }, 400);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [node] = await client`SELECT baseUrl FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  try {
+    const raw = await createAgentClient(String(node.baseUrl), token).getInstanceResources(runtimeId);
+    return c.json(normalizeStats(raw, srv));
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'resources failed' }] }, 502);
+  }
+});
+
+router.get('/servers/:id/websocket', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  return c.json(
+    issueConsoleTicket(c, { serverId: id, userId: uid, socketPath: `/api/client/servers/${id}/ws` })
+  );
+});
+
+router.get('/servers/:id/ws', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  return (await upgradeConsoleSocket(c, id, srv)) as any;
+});
+
+router.get('/servers/:id/backups', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT id, serverId, name, uuid, disk, checksum, bytes, completedAt, isSuccessful, createdAt FROM backups WHERE serverId = ${id} ORDER BY createdAt DESC`;
+  return c.json({ data: rows });
+});
+
+router.post('/servers/:id/backups', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const name = String(body['name'] ?? 'Backup').trim().slice(0, 191) || 'Backup';
+  const ignoredFiles = Array.isArray(body['ignoredFiles']) ? body['ignoredFiles'] : null;
+  const agentToken = String(body['agentToken'] ?? c.req.query('agentToken') ?? '').trim();
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const { randomUUID } = await import('node:crypto');
+  const bid = randomUUID();
+  const uuid = randomUUID();
+  try {
+    let disk = 'local';
+    let isSuccessful = 0;
+    let bytes: number | null = null;
+    let checksum: string | null = null;
+    let completedAt: Date | null = null;
+    const nodeId = srv.nodeId as string | undefined;
+    const runtimeId = srv.runtimeId as string | undefined;
+    if (nodeId && runtimeId && agentToken) {
+      const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+      if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+      const hashNodeToken = c.get('hashNodeToken');
+      if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+      const agent = createAgentClient(node.baseUrl, agentToken);
+      if (!agent.createBackup) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support backups' }] }, 501);
+      const res = await agent.createBackup(runtimeId, { uuid, name, ignored: ignoredFiles });
+      disk = String(res?.disk ?? 'agent');
+      isSuccessful = res?.isSuccessful === false ? 0 : 1;
+      bytes = typeof res?.bytes === 'number' ? res.bytes : (typeof res?.size === 'number' ? res.size : null);
+      checksum = res?.checksum != null ? String(res.checksum) : null;
+      if (res?.completedAt) completedAt = new Date(res.completedAt);
+    }
+    await client`INSERT INTO backups (id, serverId, name, uuid, ignoredFiles, disk, checksum, bytes, completedAt, isSuccessful) VALUES (${bid}, ${id}, ${name}, ${uuid}, ${ignoredFiles ? JSON.stringify(ignoredFiles) : null}::json, ${disk}, ${checksum}, ${bytes}, ${completedAt}, ${isSuccessful})`;
+    return c.json({ attributes: { id: bid, uuid, name, disk, isSuccessful: !!isSuccessful, bytes, checksum } }, 201);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'backup failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/backups/:backupId/restore', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const backupId = c.req.param('backupId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const agentToken = String(body['agentToken'] ?? c.req.query('agentToken') ?? '').trim();
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [bk] = await client`SELECT b.*, s.nodeId, s.runtimeId FROM backups b JOIN servers s ON s.id = b.serverId WHERE b.id = ${backupId} AND b.serverId = ${id} LIMIT 1`;
+  if (!bk) return c.json({ errors: [{ code: 'NotFound', detail: 'Backup not found' }] }, 404);
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId || !agentToken) return c.json({ errors: [{ code: 'BadRequest', detail: 'agentToken required' }] }, 400);
+  const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  const hashNodeToken = c.get('hashNodeToken');
+  if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+  try {
+    const agent = createAgentClient(node.baseUrl, agentToken);
+    if (!agent.restoreBackup) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support restoreBackup' }] }, 501);
+    await agent.restoreBackup(runtimeId, {
+      backupUuid: bk.uuid,
+      truncateDirectory: body['truncateDirectory'] === true,
+      downloadUrl: body['downloadUrl'] ? String(body['downloadUrl']) : undefined,
+      adapter: body['adapter'] ? String(body['adapter']) : undefined,
+    });
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'restore failed' }] }, 502);
+  }
+});
+
+router.delete('/servers/:id/backups/:backupId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const backupId = c.req.param('backupId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const agentToken = String(c.req.query('agentToken') ?? '').trim();
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [bk] = await client`SELECT b.uuid, s.nodeId, s.runtimeId FROM backups b JOIN servers s ON s.id = b.serverId WHERE b.id = ${backupId} AND b.serverId = ${id} LIMIT 1`;
+  if (bk?.nodeId && bk?.runtimeId && agentToken) {
+    const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${bk.nodeId} LIMIT 1`;
+    if (node) {
+      const hashNodeToken = c.get('hashNodeToken');
+      if (hashNodeToken(agentToken) === node.tokenHash) {
+        const agent = createAgentClient(node.baseUrl, agentToken);
+        if (agent.deleteBackupAgent) await agent.deleteBackupAgent(bk.runtimeId as string, String(bk.uuid)).catch(() => {});
+      }
+    }
+  }
+  await client`DELETE FROM backups WHERE id = ${backupId} AND serverId = ${id}`;
+  return c.json({ ok: true });
+});
+
+router.get('/servers/:id/files', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) return c.json({ errors: [{ code: 'BadRequest', detail: 'Server not linked' }] }, 400);
+  const agentToken = String(c.req.query('agentToken') ?? '').trim();
+  if (!agentToken) return c.json({ errors: [{ code: 'BadRequest', detail: 'agentToken query required' }] }, 400);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  const hashNodeToken = c.get('hashNodeToken');
+  if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+  const path = String(c.req.query('path') ?? '/');
+  try {
+    const agent = createAgentClient(node.baseUrl, agentToken);
+    if (!agent.listFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support listFiles' }] }, 501);
+    const data = await agent.listFiles(runtimeId, path);
+    return c.json(data);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'listFiles failed' }] }, 502);
+  }
+});
+
+router.get('/servers/:id/files/contents', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) return c.json({ errors: [{ code: 'BadRequest', detail: 'Server not linked' }] }, 400);
+  const agentToken = String(c.req.query('agentToken') ?? '').trim();
+  if (!agentToken) return c.json({ errors: [{ code: 'BadRequest', detail: 'agentToken query required' }] }, 400);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  const hashNodeToken = c.get('hashNodeToken');
+  if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+  const path = String(c.req.query('file') ?? c.req.query('path') ?? '');
+  if (!path) return c.json({ errors: [{ code: 'BadRequest', detail: 'file/path query required' }] }, 400);
+  try {
+    const agent = createAgentClient(node.baseUrl, agentToken);
+    if (!agent.readFile) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support readFile' }] }, 501);
+    const data = await agent.readFile(runtimeId, path);
+    return c.json(data);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'readFile failed' }] }, 502);
+  }
+});
+
+router.put('/servers/:id/files/contents', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const nodeId = srv.nodeId as string | undefined;
+  const runtimeId = srv.runtimeId as string | undefined;
+  if (!nodeId || !runtimeId) return c.json({ errors: [{ code: 'BadRequest', detail: 'Server not linked' }] }, 400);
+  const agentToken = String(c.req.query('agentToken') ?? c.req.header('x-agent-token') ?? '').trim();
+  if (!agentToken) return c.json({ errors: [{ code: 'BadRequest', detail: 'agentToken required' }] }, 400);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [node] = await client`SELECT baseUrl, tokenHash FROM nodes WHERE id = ${nodeId} LIMIT 1`;
+  if (!node) return c.json({ errors: [{ code: 'BadRequest', detail: 'Node missing' }] }, 400);
+  const hashNodeToken = c.get('hashNodeToken');
+  if (hashNodeToken(agentToken) !== node.tokenHash) return c.json({ errors: [{ code: 'Forbidden', detail: 'Invalid agent token' }] }, 403);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const filePath = String(body['path'] ?? c.req.query('path') ?? '').trim();
+  const contentBase64 = String(body['contentBase64'] ?? '');
+  if (!filePath) return c.json({ errors: [{ code: 'BadRequest', detail: 'path required' }] }, 400);
+  try {
+    const agent = createAgentClient(node.baseUrl, agentToken);
+    if (!agent.writeFile) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support writeFile' }] }, 501);
+    const data = await agent.writeFile(runtimeId, filePath, contentBase64);
+    return c.json(data || { ok: true });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'writeFile failed' }] }, 502);
+  }
+});
+
+router.get('/servers/:id/files/list-directory', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.listFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support listFiles' }] }, 501);
+    const data = await agent.listFiles(runtimeId, String(c.req.query('directory') ?? '/'));
+    return c.json(data);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'listFiles failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/create-directory', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const name = String(body['name'] ?? '').trim();
+  if (!name) return c.json({ errors: [{ code: 'BadRequest', detail: 'name required' }] }, 400);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.createDirectory) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support createDirectory' }] }, 501);
+    await agent.createDirectory(runtimeId, { name, path: String(body['root'] ?? '') });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'createDirectory failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/delete', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const files = Array.isArray(body['files']) ? body['files'].map(String) : [];
+  if (!files.length) return c.json({ errors: [{ code: 'UnprocessableEntity', detail: 'No files were specified for deletion.' }] }, 422);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.deleteFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support deleteFiles' }] }, 501);
+    await agent.deleteFiles(runtimeId, { root: String(body['root'] ?? ''), files });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'deleteFiles failed' }] }, 502);
+  }
+});
+
+router.put('/servers/:id/files/rename', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const raw = Array.isArray(body['files']) ? body['files'] : [];
+  const files = raw.flatMap((item: any) => {
+    const from = String(item?.from ?? '').trim();
+    const to = String(item?.to ?? '').trim();
+    return from && to ? [{ from, to }] : [];
+  });
+  if (!files.length) return c.json({ errors: [{ code: 'UnprocessableEntity', detail: 'No files to move or rename were provided.' }] }, 422);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.renameFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support renameFiles' }] }, 501);
+    await agent.renameFiles(runtimeId, { root: String(body['root'] ?? ''), files });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'renameFiles failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/copy', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const location = String(body['location'] ?? '').trim();
+  if (!location) return c.json({ errors: [{ code: 'BadRequest', detail: 'location required' }] }, 400);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.copyFile) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support copyFile' }] }, 501);
+    await agent.copyFile(runtimeId, { location });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'copyFile failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/chmod', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const raw = Array.isArray(body['files']) ? body['files'] : [];
+  const files = raw.flatMap((item: any) => {
+    const file = String(item?.file ?? '').trim();
+    const mode = String(item?.mode ?? '').trim();
+    return file && mode ? [{ file, mode }] : [];
+  });
+  if (!files.length) return c.json({ errors: [{ code: 'UnprocessableEntity', detail: 'No files to chmod were provided.' }] }, 422);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.chmodFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support chmodFiles' }] }, 501);
+    await agent.chmodFiles(runtimeId, { root: String(body['root'] ?? ''), files });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'chmodFiles failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/compress', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const files = Array.isArray(body['files']) ? body['files'].map(String) : [];
+  if (!files.length) return c.json({ errors: [{ code: 'UnprocessableEntity', detail: 'No files were passed through to be compressed.' }] }, 422);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.compressFiles) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support compressFiles' }] }, 501);
+    const data = await agent.compressFiles(runtimeId, { root: String(body['root'] ?? ''), files });
+    return c.json(data);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'compressFiles failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/decompress', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({}) as Record<string, unknown>);
+  const file = String(body['file'] ?? '').trim();
+  if (!file) return c.json({ errors: [{ code: 'BadRequest', detail: 'file required' }] }, 400);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.decompressFile) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support decompressFile' }] }, 501);
+    await agent.decompressFile(runtimeId, { root: String(body['root'] ?? ''), file });
+    return c.body(null, 204);
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'decompressFile failed' }] }, 502);
+  }
+});
+
+router.post('/servers/:id/files/write', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const srv = await canAccessServer(c, uid, c.req.param('id'));
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const file = String(c.req.query('file') ?? c.req.query('path') ?? '').trim();
+  if (!file) return c.json({ errors: [{ code: 'BadRequest', detail: 'file query required' }] }, 400);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.writeFile) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support writeFile' }] }, 501);
+    const contentBase64 = Buffer.from(await c.req.text(), 'utf8').toString('base64');
+    const data = await agent.writeFile(runtimeId, file, contentBase64);
+    return c.json(data || { ok: true });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'writeFile failed' }] }, 502);
+  }
+});
+
+const mod: NoxyModule = {
+  manifest: manifest as unknown as NoxyModule['manifest'],
+  register: ({ app }: ModuleRegisterContext) => {
+    (app as any).route('/client', router);
+  },
+};
+
+export default mod;

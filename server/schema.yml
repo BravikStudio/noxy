@@ -1,0 +1,333 @@
+# Noxy 15 database schema (YAML -> auto-migrations)
+
+tables:
+  - name: users
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: email, type: string, unique: true }
+      - { name: username, type: string, unique: true }
+      - { name: passwordHash, type: string }
+      - { name: discordId, type: string, unique: true }
+      - { name: isAdmin, type: boolean, notNull: true, default: 0 }
+      - { name: useTotp, type: boolean, notNull: true, default: 0 }
+      - { name: totpSecretEnc, type: string }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [email] }
+      - { columns: [username] }
+      - { columns: [discordId] }
+
+  - name: user_api_keys
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: identifier, type: string, notNull: true, unique: true }
+      - { name: tokenHash, type: string, notNull: true }
+      - { name: memo, type: string }
+      - { name: lastUsedAt, type: datetime }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [userId] }
+      - { columns: [identifier], unique: true }
+
+  - name: oauth_states
+    columns:
+      - { name: state, type: string, primaryKey: true }
+      - { name: provider, type: string, notNull: true }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+
+  - name: user_sessions
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: token, type: string, unique: true }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: expiresAt, type: datetime, notNull: true }
+      - { name: ip, type: string }
+      - { name: userAgent, type: string }
+    indexes:
+      - { columns: [userId] }
+
+  - name: audit_logs
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: tenantId, type: uuid, references: { table: tenants, column: id, onDelete: SET NULL } }
+      - { name: action, type: string, notNull: true }
+      - { name: actorType, type: string, notNull: true }
+      - { name: ip, type: string }
+      - { name: userAgent, type: string }
+      - { name: metadata, type: json }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [userId, createdAt] }
+
+  - name: tenants
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: name, type: string, notNull: true }
+      - { name: ownerUserId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: packageId, type: string, notNull: true }
+      - { name: extraMemoryMb, type: int, notNull: true, default: 0 }
+      - { name: extraDiskMb, type: int, notNull: true, default: 0 }
+      - { name: extraCpuPercent, type: int, notNull: true, default: 0 }
+      - { name: extraServerSlots, type: int, notNull: true, default: 0 }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [ownerUserId] }
+
+  - name: tenant_members
+    columns:
+      - { name: tenantId, type: uuid, notNull: true, references: { table: tenants, column: id, onDelete: CASCADE } }
+      - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: role, type: string, notNull: true }
+    indexes:
+      - { columns: [tenantId, userId], unique: true }
+
+  - name: locations
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: shortCode, type: string, notNull: true, unique: true }
+      - { name: description, type: string }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [shortCode], unique: true }
+
+  - name: nodes
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: uuid, type: string, notNull: true, unique: true }
+      - { name: name, type: string, notNull: true }
+      - { name: slug, type: string, notNull: true, unique: true }
+      - { name: locationId, type: uuid, notNull: true, references: { table: locations, column: id, onDelete: RESTRICT } }
+      - { name: baseUrl, type: string, notNull: true }
+      - { name: tokenHash, type: string, notNull: true }
+      - { name: fqdn, type: string, notNull: true }
+      - { name: scheme, type: string, notNull: true, default: 'https' }
+      - { name: behindProxy, type: boolean, notNull: true, default: 0 }
+      - { name: maintenanceMode, type: boolean, notNull: true, default: 0 }
+      - { name: memoryMb, type: int, notNull: true, default: 0 }
+      - { name: memoryOverallocatePct, type: int, notNull: true, default: 0 }
+      - { name: diskMb, type: int, notNull: true, default: 0 }
+      - { name: diskOverallocatePct, type: int, notNull: true, default: 0 }
+      - { name: daemonSftpPort, type: int, notNull: true, default: 2022 }
+      - { name: daemonListenPort, type: int, notNull: true, default: 8080 }
+      - { name: uploadSizeMb, type: int, notNull: true, default: 100 }
+      - { name: status, type: string, notNull: true, default: 'offline' }
+      - { name: lastSeenAt, type: datetime }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [slug], unique: true }
+      - { columns: [uuid], unique: true }
+      - { columns: [locationId] }
+
+  - name: allocations
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: nodeId, type: uuid, notNull: true, references: { table: nodes, column: id, onDelete: CASCADE } }
+      - { name: ip, type: string, notNull: true }
+      - { name: port, type: int, notNull: true }
+      - { name: ipAlias, type: string }
+      - { name: notes, type: string }
+      - { name: serverId, type: uuid, references: { table: servers, column: id, onDelete: SET NULL } }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [nodeId] }
+      - { columns: [serverId] }
+      - { columns: [nodeId, ip, port], unique: true }
+
+  - name: nests
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: uuid, type: string, notNull: true, unique: true }
+      - { name: name, type: string, notNull: true }
+      - { name: description, type: string }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [uuid], unique: true }
+
+  - name: eggs
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: uuid, type: string, notNull: true, unique: true }
+      - { name: nestId, type: uuid, notNull: true, references: { table: nests, column: id, onDelete: CASCADE } }
+      - { name: name, type: string, notNull: true }
+      - { name: description, type: string }
+      - { name: dockerImage, type: string, notNull: true }
+      - { name: startup, type: string }
+      - { name: configFiles, type: json }
+      - { name: configStartup, type: json }
+      - { name: configLogs, type: json }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [uuid], unique: true }
+      - { columns: [nestId] }
+
+  - name: egg_variables
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: eggId, type: uuid, notNull: true, references: { table: eggs, column: id, onDelete: CASCADE } }
+      - { name: name, type: string, notNull: true }
+      - { name: envVariable, type: string, notNull: true }
+      - { name: defaultValue, type: string }
+      - { name: userViewable, type: boolean, notNull: true, default: 1 }
+      - { name: userEditable, type: boolean, notNull: true, default: 0 }
+      - { name: rules, type: string }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [eggId] }
+
+  - name: servers
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: tenantId, type: uuid, notNull: true, references: { table: tenants, column: id, onDelete: CASCADE } }
+      - { name: nodeId, type: uuid, references: { table: nodes, column: id, onDelete: SET NULL } }
+      - { name: allocationId, type: uuid, references: { table: allocations, column: id, onDelete: SET NULL } }
+      - { name: eggId, type: uuid, references: { table: eggs, column: id, onDelete: SET NULL } }
+      - { name: runtimeId, type: string }
+      - { name: name, type: string, notNull: true }
+      - { name: image, type: string, notNull: true }
+      - { name: memoryMb, type: int, notNull: true }
+      - { name: diskMb, type: int, notNull: true }
+      - { name: cpuPercent, type: int, notNull: true }
+      - { name: locationId, type: uuid, references: { table: locations, column: id, onDelete: SET NULL } }
+      - { name: status, type: string, notNull: true, default: 'pending' }
+      - { name: suspended, type: boolean, notNull: true, default: 0 }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [tenantId] }
+      - { columns: [nodeId] }
+      - { columns: [allocationId] }
+      - { columns: [eggId] }
+      - { columns: [locationId] }
+
+  - name: database_hosts
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: name, type: string, notNull: true }
+      - { name: host, type: string, notNull: true }
+      - { name: port, type: int, notNull: true, default: 3306 }
+      - { name: username, type: string, notNull: true }
+      - { name: passwordEnc, type: string, notNull: true }
+      - { name: maxDatabases, type: int }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+
+  - name: databases
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: serverId, type: uuid, notNull: true, references: { table: servers, column: id, onDelete: CASCADE } }
+      - { name: databaseHostId, type: uuid, notNull: true, references: { table: database_hosts, column: id, onDelete: RESTRICT } }
+      - { name: databaseName, type: string, notNull: true }
+      - { name: remote, type: string, notNull: true, default: '%' }
+      - { name: username, type: string, notNull: true }
+      - { name: passwordEnc, type: string, notNull: true }
+      - { name: maxConnections, type: int }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [serverId] }
+      - { columns: [databaseHostId] }
+
+  - name: backups
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: serverId, type: uuid, notNull: true, references: { table: servers, column: id, onDelete: CASCADE } }
+      - { name: name, type: string, notNull: true }
+      - { name: uuid, type: string, notNull: true, unique: true }
+      - { name: ignoredFiles, type: json }
+      - { name: disk, type: string }
+      - { name: checksum, type: string }
+      - { name: bytes, type: int }
+      - { name: completedAt, type: datetime }
+      - { name: isSuccessful, type: boolean, notNull: true, default: 1 }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [serverId] }
+      - { columns: [uuid], unique: true }
+
+  - name: schedules
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: serverId, type: uuid, notNull: true, references: { table: servers, column: id, onDelete: CASCADE } }
+      - { name: name, type: string, notNull: true }
+      - { name: cronMinute, type: string, notNull: true, default: '*' }
+      - { name: cronHour, type: string, notNull: true, default: '*' }
+      - { name: cronDayOfMonth, type: string, notNull: true, default: '*' }
+      - { name: cronMonth, type: string, notNull: true, default: '*' }
+      - { name: cronDayOfWeek, type: string, notNull: true, default: '*' }
+      - { name: isActive, type: boolean, notNull: true, default: 1 }
+      - { name: onlyWhenOnline, type: boolean, notNull: true, default: 0 }
+      - { name: lastRunAt, type: datetime }
+      - { name: nextRunAt, type: datetime }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [serverId] }
+
+  - name: schedule_tasks
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: scheduleId, type: uuid, notNull: true, references: { table: schedules, column: id, onDelete: CASCADE } }
+      - { name: sequenceId, type: int, notNull: true, default: 1 }
+      - { name: action, type: string, notNull: true }
+      - { name: payload, type: string }
+      - { name: timeOffsetSeconds, type: int, notNull: true, default: 0 }
+      - { name: continueOnFailure, type: boolean, notNull: true, default: 0 }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [scheduleId] }
+
+  - name: mounts
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: uuid, type: string, notNull: true, unique: true }
+      - { name: name, type: string, notNull: true }
+      - { name: description, type: string }
+      - { name: source, type: string, notNull: true }
+      - { name: target, type: string, notNull: true }
+      - { name: readOnly, type: boolean, notNull: true, default: 0 }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [uuid], unique: true }
+
+  - name: mount_node
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: mountId, type: uuid, notNull: true, references: { table: mounts, column: id, onDelete: CASCADE } }
+      - { name: nodeId, type: uuid, notNull: true, references: { table: nodes, column: id, onDelete: CASCADE } }
+    indexes:
+      - { columns: [mountId, nodeId], unique: true }
+
+  - name: mount_server
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: mountId, type: uuid, notNull: true, references: { table: mounts, column: id, onDelete: CASCADE } }
+      - { name: serverId, type: uuid, notNull: true, references: { table: servers, column: id, onDelete: CASCADE } }
+    indexes:
+      - { columns: [mountId, serverId], unique: true }
+
+  - name: subusers
+    columns:
+      - { name: id, type: uuid, primaryKey: true }
+      - { name: serverId, type: uuid, notNull: true, references: { table: servers, column: id, onDelete: CASCADE } }
+      - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
+      - { name: permissions, type: json }
+      - { name: createdAt, type: datetime, notNull: true, default: now }
+      - { name: updatedAt, type: datetime, notNull: true, default: now }
+    indexes:
+      - { columns: [serverId, userId], unique: true }
+
+
