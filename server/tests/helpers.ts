@@ -6,7 +6,7 @@ let closeApp: (() => Promise<void>) | null = null;
 
 export async function makeTestConfig(): Promise<ServerConfig> {
   const cfg = await loadConfig();
-  // Override DB/Redis for tests; keep real Pterodactyl config
+  // Override DB/Redis for tests; keep real broker/auth config
   return {
     ...cfg,
     server: { ...cfg.server, port: 0 },

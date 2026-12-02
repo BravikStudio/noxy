@@ -29,7 +29,7 @@ async function getDefaultTenantId(token: string) {
   return list.items[0]?.id as string;
 }
 
-describe('Integration: create and delete server using real Pterodactyl API', () => {
+describe('Integration: create and delete server using real API', () => {
   test('create -> delete with location fallback', async () => {
     // Ensure admin exists and eggs are synced
     const admin = await register('adm');

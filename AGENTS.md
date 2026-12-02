@@ -40,7 +40,7 @@ cd ../client
 bun run build
 ```
 
-A suíte completa inclui testes legados que dependem de Pterodactyl/Redis externo; a suíte enxuta e as exceções estão no `README.md`.
+A suíte completa inclui testes legados que dependem de serviços externos (broker/auth); a suíte enxuta e as exceções estão no `README.md`.
 
 ## Governança local
 

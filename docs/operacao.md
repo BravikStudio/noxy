@@ -40,7 +40,7 @@ cd ../client
 bun run build
 ```
 
-A suíte completa inclui testes legados que dependem de Pterodactyl/Redis externo; veja `tasks/known-issues.md`.
+A suíte completa inclui testes legados que dependem de serviços externos (broker/auth); veja `tasks/known-issues.md`.
 
 ## Hooks e governança
 

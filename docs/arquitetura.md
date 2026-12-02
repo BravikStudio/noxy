@@ -14,7 +14,7 @@ Noxy Server (Bun + Hono)
    └── AgentClient ──HTTP/WS──▶ Agent do node
 ```
 
-O servidor **não chama Pterodactyl**. Nodes e instâncias são provisionados pelo próprio agent.
+O servidor **não depende de serviços externos** para provisionamento. Nodes e instâncias são gerenciados pelo próprio agent.
 
 ## Bootstrap
 

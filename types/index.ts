@@ -155,14 +155,6 @@ export interface TenantMemberRecord {
   role: TenantRole; // 'owner' | 'user'
 }
 
-/** @deprecated Legacy Pterodactyl link; kept for type compatibility during migration. */
-export interface TenantPteroAccountRecord {
-  tenantId: string;
-  pteroUserId: number;
-  email: string;
-  encryptedPassword: string;
-}
-
 export type NodeStatus = 'online' | 'offline' | 'draining';
 
 export interface LocationRecord {

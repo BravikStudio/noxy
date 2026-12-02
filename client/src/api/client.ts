@@ -75,11 +75,11 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 				request<{ ok: boolean }>(`api/admin/tenants/${id}/extras`, { method: 'POST', body: JSON.stringify(body) }),
 			packagesGet: () => request<{ defaultPackage: string; items: Record<string, any> }>('api/admin/packages'),
 			packagesSet: (body: { items?: Record<string, any>; defaultPackage?: string }) => request<{ ok: boolean }>('api/admin/packages', { method: 'POST', body: JSON.stringify(body) }),
-			diagnostics: () => request<{ pterodactyl: { url: string }; redis: { ok: boolean }; db: { ok: boolean } }>('api/admin/diagnostics'),
+			diagnostics: () => request<{ redis: { ok: boolean }; db: { ok: boolean } }>('api/admin/diagnostics'),
 			eggsSync: () => request<{ ok: boolean; count: number }>('api/admin/jobs/eggs/sync', { method: 'POST' }),
 			eggs: () => request<{ items: Array<{ eggId: string; name: string; dockerImage: string }> }>('api/admin/eggs'),
 			reconcile: () => request<{ ok: boolean; drifts: string[] }>('api/admin/jobs/reconcile/run', { method: 'POST' }),
-			resyncServers: () => request<{ ok: boolean; importedCount: number; imported: Array<{ id: string; pteroServerId: number }> }>('api/admin/jobs/servers/resync', { method: 'POST' }),
+			resyncServers: () => request<{ ok: boolean; importedCount: number; imported: Array<{ id: string }> }>('api/admin/jobs/servers/resync', { method: 'POST' }),
 		},
 	}
 }

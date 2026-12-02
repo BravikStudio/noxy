@@ -1,6 +1,6 @@
 /**
  * Tenants Router
- * Tenant lifecycle, membership, resources, and Pterodactyl account management.
+ * Tenant lifecycle, membership, and resources management.
  */
 import { Hono } from 'hono';
 import type { Context } from 'hono';

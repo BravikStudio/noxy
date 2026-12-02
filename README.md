@@ -1,6 +1,6 @@
 # Noxy
 
-Painel de hosting auto-hospedado em TypeScript, evoluído do **Heliactyl Next 15**. O backend deixou de depender do Pterodactyl e passou a usar **nodes próprios + um agent HTTP/WS** para provisionar e operar instâncias.
+Painel de hosting auto-hospedado em TypeScript, evoluído do **Heliactyl Next 15**. O backend passou a usar **nodes próprios + um agent HTTP/WS** para provisionar e operar instâncias.
 
 > **Origem**: este código deriva do Heliactyl Next 15 (licença FOSL original, com cláusula de atribuição visível). A licença adotada neste repositório é a [AGPL-3.0](./LICENSE); confirme com o autor a compatibilidade da atribuição antes de redistribuir.
 
@@ -53,7 +53,7 @@ bunx tsc --noEmit
 bun test
 ```
 
-> Alguns testes legados (`integration_server_create`, `mqtt-broker`, `mqtt-e2e`, `mqtt-auto-config`) dependem de Pterodactyl/Redis externo e não fazem parte da suíte enxuta.
+> Alguns testes legados (`integration_server_create`, `mqtt-broker`, `mqtt-e2e`, `mqtt-auto-config`) dependem de serviços externos e não fazem parte da suíte enxuta.
 
 ## API (resumo)
 

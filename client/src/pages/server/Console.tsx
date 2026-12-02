@@ -630,12 +630,6 @@ export function ConsolePage() {
                         </div>
                         <div className="flex items-center gap-6 text-sm">
                             <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
-                                <span className="font-medium">IP:</span>
-                                <span className="font-mono bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded text-xs">
-                                    {server.pteroServerId}
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-neutral-600 dark:text-neutral-400">
                                 <span className="font-medium">Node:</span>
                                 <span className="font-mono bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded text-xs">
                                     {server.node || 'Unknown'}
