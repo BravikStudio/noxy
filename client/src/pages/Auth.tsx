@@ -22,7 +22,7 @@ export function AuthPage() {
     const { notify } = useAlert()
 
     useEffect(() => {
-        if (isAuthenticated) nav('/')
+        if (isAuthenticated) nav('/dashboard')
     }, [isAuthenticated])
 
     // Shared state
@@ -53,7 +53,7 @@ export function AuthPage() {
                 }
                 await register(email, username, password)
             }
-            nav('/')
+            nav('/dashboard')
         } catch (e: any) {
             const message = e?.message || (mode === 'login' ? 'Login failed' : 'Registration failed')
             setError(message)
@@ -67,11 +67,11 @@ export function AuthPage() {
     const switchLabel = mode === 'login' ? 'Create account' : 'Login'
 
     return (
-        <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 bg-neutral-50 dark:bg-neutral-950">
+        <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 bg-ink-50 dark:bg-ink-950">
             {/* Left visual panel */}
-            <div className="relative hidden overflow-hidden lg:block bg-neutral-900">
+            <div className="relative hidden overflow-hidden lg:block bg-ink-900">
                 {/* Bottom fade */}
-                <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent to-neutral-950" />
+                <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent to-ink-950" />
 
                 {/* Logo top-left */}
                 <div className="absolute left-8 top-8 inline-flex items-center z-10">
@@ -82,7 +82,7 @@ export function AuthPage() {
                 <div className="absolute inset-x-0 bottom-8 mx-8 z-10">
                     <div className="max-w-md rounded-xl bg-white/10 p-4 backdrop-blur-md">
                         <div className="text-sm font-semibold text-white">Self-hosted game servers with Noxy</div>
-                        <div className="mt-1 text-xs text-neutral-400">Deploy, monitor, and scale your servers from a single dashboard.</div>
+                        <div className="mt-1 text-xs text-ink-400">Deploy, monitor, and scale your servers from a single dashboard.</div>
                         <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium">
                             <Link to="/dashboard" className="text-white underline underline-offset-4">Home</Link>
                             <Link to={switchUrl} className="text-white underline underline-offset-4">{switchLabel}</Link>
@@ -93,12 +93,12 @@ export function AuthPage() {
             </div>
 
             {/* Right auth panel */}
-            <div className="flex items-center justify-center px-6 py-10 lg:px-12 bg-neutral-50 dark:bg-neutral-950">
+            <div className="flex items-center justify-center px-6 py-10 lg:px-12 bg-ink-50 dark:bg-ink-950">
                 <div className="w-full max-w-md">
-                    <div className="p-0.5 bg-neutral-200/50 dark:bg-neutral-800/50 rounded-lg">
+                    <div className="p-0.5 bg-ink-200/50 dark:bg-ink-800/50 rounded-xl">
                     <div className="px-2 py-2 flex items-center gap-2">
-                        <LockClosedIcon className="h-4 w-4 text-neutral-600/30 dark:text-neutral-400/30" />
-                        <span className="text-xs text-neutral-700 dark:text-neutral-300 font-semibold">Authentication required</span>
+                        <LockClosedIcon className="h-4 w-4 text-ink-600/30 dark:text-ink-400/30" />
+                        <span className="text-xs text-ink-700 dark:text-ink-400 font-semibold">Authentication required</span>
                     </div>
                     <Card>
                         <CardHeader>
@@ -159,16 +159,16 @@ export function AuthPage() {
                     </Card>
                     </div>
                     {/* Footer */}
-                    <div className="mt-6 text-center text-xs text-gray-500">
+                    <div className="mt-6 text-center text-xs text-ink-500">
                         <div>© 2026 Noxy</div>
                         <div className="mt-1 relative inline-grid place-items-center whitespace-nowrap leading-none group">
                             {/* Invisible sizer to reserve space for full text so it doesn't wrap or jump */}
                             <span className="invisible">Powered by Bravik Studio</span>
                             {/* Default, short label */}
-                            <span className="col-start-1 row-start-1 z-0 blur-0 transition duration-300 group-hover:opacity-0 group-hover:blur-sm">Powered by Noxy</span>
+                            <span className="col-start-1 row-start-1 z-0 blur-0 transition duration-300 group-hover:opacity-0 group-hover:blur-sm">Powered by Bravik Studio</span>
                             {/* Hover, full label */}
                             <span className="col-start-1 row-start-1 z-10 opacity-0 filter-none transition-opacity duration-300 group-hover:opacity-100">
-                                Powered by Bravik Studio
+                                bravik.studio
                             </span>
                         </div>
                     </div>
