@@ -15,6 +15,7 @@ interface AuthContextValue {
 	token: string | null
 	user: User | null
 	isAuthenticated: boolean
+	isLoading: boolean
 	login: (identifier: string, password: string) => Promise<void>
 	register: (email: string, username: string, password: string) => Promise<void>
 	logout: () => Promise<void>
@@ -24,18 +25,19 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 function getStoredToken(): string | null {
-	try { return localStorage.getItem('manhattan_token') } catch { return null }
+	try { return localStorage.getItem('ny_token') } catch { return null }
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 	const [token, setToken] = useState<string | null>(getStoredToken())
 	const [user, setUser] = useState<User | null>(null)
+	const [isLoading, setIsLoading] = useState(() => !!getStoredToken())
 	const getTokenFn = useCallback(() => token, [token])
 	const api = useApi(getTokenFn)
 
 	const persistToken = useCallback((t: string | null) => {
 		setToken(t)
-		try { if (t) localStorage.setItem('manhattan_token', t); else localStorage.removeItem('manhattan_token') } catch {}
+		try { if (t) localStorage.setItem('ny_token', t); else localStorage.removeItem('ny_token') } catch {}
 	}, [])
 
 	const refreshUser = useCallback(async () => {
@@ -52,12 +54,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 	useEffect(() => {
 		let ignore = false
 		async function run() {
-			if (!token) { setUser(null); return }
+			if (!token) { setUser(null); setIsLoading(false); return }
 			try {
 				const data = await api.auth.me()
 				if (!ignore) setUser(data.user)
 			} catch {
 				if (!ignore) setUser(null)
+			} finally {
+				if (!ignore) setIsLoading(false)
 			}
 		}
 		run()
@@ -82,7 +86,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 		setUser(null)
 	}, [api, persistToken])
 
-	const value = useMemo<AuthContextValue>(() => ({ token, user, isAuthenticated: !!token && !!user, login, register, logout, refreshUser }), [token, user, login, register, logout, refreshUser])
+	const value = useMemo<AuthContextValue>(() => ({ token, user, isAuthenticated: !!token && !!user, isLoading, login, register, logout, refreshUser }), [token, user, isLoading, login, register, logout, refreshUser])
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

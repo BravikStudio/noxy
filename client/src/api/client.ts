@@ -46,7 +46,7 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 			health: () => request<{ ok: boolean }>('api/core/health'),
 			info: () => request<{ name?: string; version?: string }>('api/core/info'),
 			locations: () => request<{ items: Array<{ id: number; slug: string; name: string; lockedPackage?: string }> }>('api/core/locations'),
-			eggs: () => request<{ items: Array<{ eggId: number; name: string; dockerImage: string }> }>('api/core/eggs'),
+			eggs: () => request<{ items: Array<{ eggId: string; name: string; dockerImage: string }> }>('api/core/eggs'),
 			mqttConfig: () => request<{ url: string; username: string; password: string; encryptionKey: string; signingKey: string }>('api/core/mqtt/config'),
 		},
 		tenants: {
@@ -63,7 +63,7 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 		},
 		servers: {
 			list: (tenantId: string) => request<{ items: any[] }>(`api/tenants/${tenantId}/servers`),
-			create: (tenantId: string, data: { name: string; eggId: number; memoryMb: number; diskMb: number; cpuPercent: number; location: string }) => request<{ id: string; pteroServerId: number; name: string }>(`api/tenants/${tenantId}/servers`, { method: 'POST', body: JSON.stringify(data) }),
+			create: (tenantId: string, data: { name: string; eggId: string; memoryMb: number; diskMb: number; cpuPercent: number; location: string }) => request<{ id: string; runtimeId: string; name: string }>(`api/tenants/${tenantId}/servers`, { method: 'POST', body: JSON.stringify(data) }),
 			delete: (tenantId: string, id: string) => request<{ ok: boolean }>(`api/tenants/${tenantId}/servers/${id}`, { method: 'DELETE' }),
 			websocket: (tenantId: string, id: string) => request<{ token: string; socket: string }>(`api/tenants/${tenantId}/servers/${id}/websocket`),
 		},
@@ -77,7 +77,7 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 			packagesSet: (body: { items?: Record<string, any>; defaultPackage?: string }) => request<{ ok: boolean }>('api/admin/packages', { method: 'POST', body: JSON.stringify(body) }),
 			diagnostics: () => request<{ pterodactyl: { url: string }; redis: { ok: boolean }; db: { ok: boolean } }>('api/admin/diagnostics'),
 			eggsSync: () => request<{ ok: boolean; count: number }>('api/admin/jobs/eggs/sync', { method: 'POST' }),
-			eggs: () => request<{ items: Array<{ eggId: number; name: string; dockerImage: string }> }>('api/admin/eggs'),
+			eggs: () => request<{ items: Array<{ eggId: string; name: string; dockerImage: string }> }>('api/admin/eggs'),
 			reconcile: () => request<{ ok: boolean; drifts: string[] }>('api/admin/jobs/reconcile/run', { method: 'POST' }),
 			resyncServers: () => request<{ ok: boolean; importedCount: number; imported: Array<{ id: string; pteroServerId: number }> }>('api/admin/jobs/servers/resync', { method: 'POST' }),
 		},

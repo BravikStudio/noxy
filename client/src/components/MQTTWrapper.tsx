@@ -23,6 +23,24 @@ export function MQTTWrapper({ children }: MQTTWrapperProps) {
   const getToken = useCallback(() => token, [token]);
   const api = useApi(getToken);
   const fetchedKeyRef = useRef<string | null>(null);
+  const lastMqttRefetchAtRef = useRef(0);
+
+  const handleMqttConnectionError = useCallback((error: unknown) => {
+    console.error('[NoxyMQTT] Client error:', error);
+    // Broker credentials are rotated on every broker start; refetch config and reconnect
+    const now = Date.now();
+    if (now - lastMqttRefetchAtRef.current < 10000) return;
+    lastMqttRefetchAtRef.current = now;
+
+    api.core.mqttConfig()
+      .then((serverConfig) => {
+        console.log('[NoxyMQTT] Refetched broker config after connection error');
+        setMqttConfig(serverConfig);
+      })
+      .catch(() => {
+        // Keep current config; the MQTT client will retry on its own
+      });
+  }, [api]);
 
   const sessionKey = useMemo(() => {
     if (!user || !token) return null;
@@ -66,7 +84,7 @@ export function MQTTWrapper({ children }: MQTTWrapperProps) {
   }, [sessionKey, api, config.mqtt, mqttConfig]);
 
   return (
-    <MQTTProvider config={mqttConfig}>
+    <MQTTProvider config={mqttConfig ?? undefined} onConnectionError={handleMqttConnectionError}>
       {children}
     </MQTTProvider>
   );

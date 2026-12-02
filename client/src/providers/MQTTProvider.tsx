@@ -39,9 +39,10 @@ interface MQTTConfig {
 interface MQTTProviderProps {
   children: React.ReactNode;
   config?: MQTTConfig;
+  onConnectionError?: (error: unknown) => void;
 }
 
-export function MQTTProvider({ children, config }: MQTTProviderProps) {
+export function MQTTProvider({ children, config, onConnectionError }: MQTTProviderProps) {
   const [client, setClient] = useState<MqttClient | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [subscribedTenants, setSubscribedTenants] = useState<Set<string>>(new Set());
@@ -84,6 +85,9 @@ export function MQTTProvider({ children, config }: MQTTProviderProps) {
     mqttClient.on('error', (error) => {
       console.error('[NoxyMQTT] Client error:', error);
       setIsConnected(false);
+      isConnectingRef.current = false;
+      // Broker credentials rotate on every broker start; notify parent to refetch config
+      onConnectionError?.(error);
     });
 
     mqttClient.on('disconnect', () => {
@@ -135,7 +139,7 @@ export function MQTTProvider({ children, config }: MQTTProviderProps) {
       subscribedTenantsRef.current.clear();
       setSubscribedTenants(new Set());
     };
-  }, [config, user, token]);
+  }, [config, user, token, onConnectionError]);
 
   // Decrypt message data (Bun compatible - matches server implementation)
   const decryptData = useCallback((encryptedData: any): any => {

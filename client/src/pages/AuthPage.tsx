@@ -18,12 +18,12 @@ export function AuthPage() {
     const [mode, setMode] = useState<Mode>(modeFromPath)
     useEffect(() => setMode(modeFromPath), [modeFromPath])
 
-    const { isAuthenticated, login, register } = useAuth()
+    const { isAuthenticated, isLoading, login, register } = useAuth()
     const { notify } = useAlert()
 
     useEffect(() => {
-        if (isAuthenticated) nav('/')
-    }, [isAuthenticated])
+        if (isAuthenticated && !isLoading) nav('/')
+    }, [isAuthenticated, isLoading, nav])
 
     // Shared state
     const [loading, setLoading] = useState(false)
@@ -68,19 +68,19 @@ export function AuthPage() {
     return (
         <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
             {/* Left visual panel */}
-            <div className="relative hidden overflow-hidden lg:block bg-neutral-900">
+            <div className="relative hidden overflow-hidden lg:block bg-neutral-900" style={{ backgroundImage: 'url(/banner.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}>
                 {/* Bottom fade */}
                 <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent to-neutral-950" />
 
                 {/* Logo top-left */}
                 <div className="absolute left-8 top-8 inline-flex items-center z-10">
-                    <img src="https://i.imgur.com/Uf0uM26.png" alt="Altare Logo" className="h-8" />
+                    <img src="/banner.png" alt="Noxy Logo" className="h-8" />
                 </div>
 
                 {/* Bottom copy/links */}
                 <div className="absolute inset-x-0 bottom-8 mx-8 z-10">
                     <div className="max-w-md rounded-xl bg-white/10 p-4 backdrop-blur-md">
-                        <div className="text-sm font-semibold text-white">The world's largest free 24/7 hosting</div>
+                        <div className="text-sm font-semibold text-white">Self-hosted game servers with Noxy</div>
                         <div className="mt-1 text-xs text-neutral-400">Deploy, monitor, and scale your servers from a single dashboard.</div>
                         <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium">
                             <Link to="/" className="text-white underline underline-offset-4">Home</Link>
@@ -109,7 +109,7 @@ export function AuthPage() {
                             ) : (
                                 <>
                                     <CardTitle className="flex items-center gap-2">Create an account</CardTitle>
-                                    <CardDescription>Join the 52,000+ users already using Altare</CardDescription>
+                                    <CardDescription>Deploy your servers with Noxy</CardDescription>
                                 </>
                             )}
                         </CardHeader>
@@ -159,15 +159,15 @@ export function AuthPage() {
                     </div>
                     {/* Footer */}
                     <div className="mt-6 text-center text-xs text-gray-500">
-                        <div>© 2024 - 2025 Altare Technologies Inc.</div>
+                        <div>© 2026 Noxy</div>
                         <div className="mt-1 relative inline-grid place-items-center whitespace-nowrap leading-none group">
                             {/* Invisible sizer to reserve space for full text so it doesn't wrap or jump */}
-                            <span className="invisible">Powered by Noxy Next 15 (Manhattan)</span>
+                            <span className="invisible">Powered by Bravik Studio</span>
                             {/* Default, short label */}
                             <span className="col-start-1 row-start-1 z-0 blur-0 transition duration-300 group-hover:opacity-0 group-hover:blur-sm">Powered by Noxy</span>
                             {/* Hover, full label */}
                             <span className="col-start-1 row-start-1 z-10 opacity-0 filter-none transition-opacity duration-300 group-hover:opacity-100">
-                                Powered by Noxy Next 15 (Manhattan)
+                                Powered by Bravik Studio
                             </span>
                         </div>
                     </div>

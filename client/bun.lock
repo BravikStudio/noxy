@@ -2,7 +2,7 @@
   "lockfileVersion": 1,
   "workspaces": {
     "": {
-      "name": "manhattan-web",
+      "name": "noxy-web",
       "dependencies": {
         "@heroicons/react": "2",
         "@tailwindcss/vite": "^4.1.13",

@@ -1,13 +1,13 @@
 import '@testing-library/jest-dom';
 
 // Mock WebSocket for MQTT tests
-global.WebSocket = class WebSocket {
+global.WebSocket = class MockWebSocket {
   static CONNECTING = 0;
   static OPEN = 1;
   static CLOSING = 2;
   static CLOSED = 3;
 
-  readyState = WebSocket.CONNECTING;
+  readyState: number = WebSocket.CONNECTING;
   
   constructor(url: string) {
     setTimeout(() => {
@@ -29,7 +29,7 @@ global.WebSocket = class WebSocket {
     this.readyState = WebSocket.CLOSED;
     this.onclose?.(new CloseEvent('close'));
   }
-};
+} as unknown as typeof WebSocket;
 
 // Mock crypto for tests
 Object.defineProperty(global, 'crypto', {

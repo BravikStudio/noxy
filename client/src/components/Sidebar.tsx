@@ -93,7 +93,7 @@ export function Sidebar() {
                 )}>
                     <div className="mb-2 px-1.5 flex items-center justify-between gap-2">
                         <Link to="/">
-                            <img src="https://i.ibb.co/CKvj0n7b/modryth-19.png" alt="Altare Logo" className="h-5 invert dark:invert-0" />
+                            <img src="/logo.png" alt="Noxy Logo" className="h-5 invert dark:invert-0" />
                         </Link>
                         <Tooltip content="Close sidebar" placement="right">
                             <button

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../lib/hono-env';
 import { getPackageResources, remainingResources, sumUsedResources } from '../../lib/resources';
+import { createCryptoService } from '../../lib/crypto';
 import { createAgentClient, getRuntimeNodeToken } from '../../lib/node-system';
 import { issueConsoleTicket, normalizeStats, upgradeConsoleSocket } from '../../lib/console-ws';
 import { getNextCronDate } from '../../lib/schedule-cron';
@@ -391,7 +392,9 @@ router.get('/:tenantId/servers/:id/databases', async (c: Context<AppEnv>) => {
   const [srv] = await client`SELECT id FROM servers WHERE id = ${idParam} AND tenantId = ${tenantIdParam} LIMIT 1`;
   if (!srv) return c.json({ error: 'Not found' }, 404);
   const rows = await client`SELECT d.id, d.serverId, d.databaseHostId, d.databaseName, d.remote, d.username, d.maxConnections, d.createdAt, h.name as hostName, h.host, h.port FROM databases d JOIN database_hosts h ON h.id = d.databaseHostId WHERE d.serverId = ${idParam} ORDER BY d.createdAt DESC`;
-  return c.json({ items: rows });
+  // Never expose the stored credential (encrypted or not) in list responses.
+  const items = (rows as Array<Record<string, unknown>>).map(({ passwordEnc: _passwordEnc, ...row }) => row);
+  return c.json({ items });
 });
 
 router.post('/:tenantId/servers/:id/databases', async (c: Context<AppEnv>) => {
@@ -412,12 +415,14 @@ router.post('/:tenantId/servers/:id/databases', async (c: Context<AppEnv>) => {
   const username = String(body['username'] ?? '').trim().slice(0, 32);
   const password = String(body['password'] ?? '').trim();
   if (!databaseHostId || !databaseName || !username || !password) return c.json({ error: 'databaseHostId, databaseName, username, password required' }, 400);
+  const cfg = c.get('config') as AppEnv['Variables']['config'];
+  const passwordEnc = createCryptoService(cfg.security.encryptionKey).encrypt(password);
   const [host] = await client`SELECT id FROM database_hosts WHERE id = ${databaseHostId} LIMIT 1`;
   if (!host) return c.json({ error: 'Database host not found' }, 404);
   try {
     const { randomUUID } = await import('node:crypto');
     const did = randomUUID();
-    await client`INSERT INTO databases (id, serverId, databaseHostId, databaseName, remote, username, passwordEnc) VALUES (${did}, ${idParam}, ${databaseHostId}, ${databaseName}, ${remote}, ${username}, ${password})`;
+    await client`INSERT INTO databases (id, serverId, databaseHostId, databaseName, remote, username, passwordEnc) VALUES (${did}, ${idParam}, ${databaseHostId}, ${databaseName}, ${remote}, ${username}, ${passwordEnc})`;
     await audit.log(r.sess.userId, 'account:update', 'user', { tenantId: tenantIdParam, metadata: { databaseCreated: did, serverId: idParam } });
     return c.json({ id: did, serverId: idParam, databaseHostId, databaseName, remote, username }, 201);
   } catch (e) {

@@ -64,7 +64,9 @@ function Layout() {
 }
 
 function PrivateRoute() {
-	const { isAuthenticated } = useAuth()
+	const { isAuthenticated, isLoading } = useAuth()
+	// Evita redirecionar para /login enquanto o usuário está sendo carregado do token salvo.
+	if (isLoading) return null
 	if (!isAuthenticated) return <Navigate to="/login" replace />
 	return <Outlet />
 }

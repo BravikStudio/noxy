@@ -29,3 +29,6 @@ coverage/
 # AI
 .claude/
 
+# Backlog local (não versionado)
+tasks/
+

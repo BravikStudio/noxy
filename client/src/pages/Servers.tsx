@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/Label'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
 import Spinner from '@/components/ui/Spinner'
-import { PlusIcon, TrashIcon, CommandLineIcon, WifiIcon } from '@heroicons/react/24/outline'
+import { PlusIcon, TrashIcon, CommandLineIcon } from '@heroicons/react/24/outline'
 import { useAlert } from '@/components/ui/Alert'
 
 export function ServersPage() {
@@ -117,8 +117,7 @@ export function ServersPage() {
             case 'server_created':
                 notify({ 
                     type: 'success', 
-                    description: `Server "${latestUpdate.data.name}" was created`,
-                    icon: <WifiIcon className="w-4 h-4" />
+                    description: `Server "${latestUpdate.data.name}" was created`
                 })
                 loadData() // Refresh server list
                 break
@@ -126,8 +125,7 @@ export function ServersPage() {
             case 'server_deleted':
                 notify({ 
                     type: 'info', 
-                    description: `A server was deleted`,
-                    icon: <WifiIcon className="w-4 h-4" />
+                    description: `A server was deleted`
                 })
                 loadData() // Refresh server list
                 break
@@ -136,8 +134,7 @@ export function ServersPage() {
             case 'member_removed':
                 notify({ 
                     type: 'info', 
-                    description: `Team membership was updated`,
-                    icon: <WifiIcon className="w-4 h-4" />
+                    description: `Team membership was updated`
                 })
                 break
         }
@@ -151,7 +148,7 @@ export function ServersPage() {
         try {
             await api.servers.create(selectedTenantId, {
                 name: formData.name,
-                eggId: Number(formData.eggId),
+                eggId: formData.eggId,
                 memoryMb: Number(formData.memoryMb),
                 diskMb: Number(formData.diskMb),
                 cpuPercent: Number(formData.cpuPercent),

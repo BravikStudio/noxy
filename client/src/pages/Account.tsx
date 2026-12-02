@@ -304,7 +304,7 @@ export function AccountPage() {
                         <Card className="">
                             <CardHeader>
                                 <CardTitle className="text-lg font-semibold">Active sessions</CardTitle>
-                                <p className="text-sm text-neutral-600 dark:text-neutral-400">Manage and monitor your active sessions on Altare across all devices.</p>
+                                <p className="text-sm text-neutral-600 dark:text-neutral-400">Manage and monitor your active sessions on Noxy across all devices.</p>
                             </CardHeader>
                             <CardContent>
                                 <div className="space-y-4">

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+jobs:
+  server:
+    name: Servidor (typecheck + testes)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - name: Instalar dependências
+        working-directory: .
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bunx tsc --noEmit
+      - name: Testes (suíte enxuta)
+        run: |
+          bun test tests/account.test.ts tests/admin.test.ts tests/admin_more.test.ts \
+            tests/auth.test.ts tests/console.test.ts tests/core.test.ts \
+            tests/mqtt-service.test.ts tests/servers.test.ts \
+            tests/sessions_audit.test.ts tests/tenants.test.ts
+
+  client:
+    name: Cliente (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - name: Instalar dependências
+        working-directory: .
+        run: bun install --frozen-lockfile
+      - name: Build
+        run: bun run build

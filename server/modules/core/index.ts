@@ -31,7 +31,7 @@ router.get('/locations', (c: Context<AppEnv>) => {
 
 router.get('/eggs', async (c: Context<AppEnv>) => {
   const { client } = c.get('db') as AppEnv['Variables']['db'];
-  const rows = await client`SELECT eggId, name, dockerImage FROM eggs ORDER BY nestId, eggId`;
+  const rows = await client`SELECT id AS eggId, name, dockerImage FROM eggs ORDER BY nestId, id`;
   return c.json({ items: rows });
 });
 

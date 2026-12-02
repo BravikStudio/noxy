@@ -3,7 +3,7 @@
   "version": "15.0.0",
   "private": true,
   "type": "module",
-  "author": "Foundry Technologies Inc.",
+  "author": "Bravik Studio",
   "license": "LicenseRef-FOSL",
   "scripts": {
     "watch": "vite",

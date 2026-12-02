@@ -145,7 +145,7 @@ router.post('/nodes', async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = String(body?.name || '').trim().slice(0, 128);
   const slug = String(body?.slug || '').trim().toLowerCase().slice(0, 64);
-  const baseUrl = String(body?.baseUrl || body?.scheme && body?.fqdn ? `${body.scheme}://${body.fqdn}:${Number(body.daemonListenPort) || 8080}` : body?.baseUrl || '').trim().replace(/\/+$/, '');
+  const baseUrl = String(body?.baseUrl || (body?.scheme && body?.fqdn ? `${body.scheme}://${body.fqdn}:${Number(body.daemonListenPort) || 8080}` : '')).trim().replace(/\/+$/, '');
   const locationId = String(body?.locationId || '').trim();
   const fqdn = String(body?.fqdn || '').trim() || (baseUrl ? baseUrl.replace(/^https?:\/\//, '').replace(/:\d+$/, '') : '');
   const scheme = String(body?.scheme || (baseUrl.startsWith('http://') ? 'http' : 'https')).trim();

@@ -5,7 +5,6 @@ import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MQTTProvider, useMQTT, useTenantUpdates } from '../MQTTProvider';
-import { useAuth } from '../AuthProvider';
 
 // Mock MQTT client
 const mockMqttClient = {
@@ -18,14 +17,15 @@ const mockMqttClient = {
 };
 
 // Mock mqtt module
-vi.mock('mqtt', () => ({
-  connect: vi.fn(() => mockMqttClient)
-}));
+vi.mock('mqtt', () => {
+  const connect = vi.fn(() => mockMqttClient);
+  return { connect, default: { connect } };
+});
 
-// Mock AuthProvider
-vi.mock('../AuthProvider', () => ({
-  useAuth: vi.fn()
-}));
+// Mock AuthProvider (o componente importa via alias '@/', o teste via caminho relativo)
+const authMock = vi.hoisted(() => ({ useAuth: vi.fn() }));
+vi.mock('../AuthProvider', () => ({ useAuth: authMock.useAuth }));
+vi.mock('@/providers/AuthProvider', () => ({ useAuth: authMock.useAuth }));
 
 // Test component that uses MQTT
 function TestMQTTComponent() {
@@ -73,7 +73,7 @@ describe('MQTTProvider', () => {
     vi.clearAllMocks();
     
     // Mock useAuth to return authenticated user
-    (useAuth as any).mockReturnValue({
+    authMock.useAuth.mockReturnValue({
       user: mockUser,
       token: 'test-token'
     });
@@ -98,7 +98,8 @@ describe('MQTTProvider', () => {
   });
 
   afterEach(() => {
-    vi.resetAllMocks();
+    // Mantém a implementação de useAuth entre describes; limpa apenas chamadas.
+    vi.clearAllMocks();
   });
 
   it('should provide MQTT context when config is available', async () => {
@@ -115,7 +116,7 @@ describe('MQTTProvider', () => {
 
   it('should not connect when no config is provided', () => {
     render(
-      <MQTTProvider config={null}>
+      <MQTTProvider config={undefined}>
         <TestMQTTComponent />
       </MQTTProvider>
     );
@@ -124,7 +125,7 @@ describe('MQTTProvider', () => {
   });
 
   it('should not connect when user is not authenticated', () => {
-    (useAuth as any).mockReturnValue({
+    authMock.useAuth.mockReturnValue({
       user: null,
       token: null
     });
@@ -347,7 +348,7 @@ describe('useTenantUpdates hook', () => {
     };
 
     render(
-      <MQTTProvider config={null}>
+      <MQTTProvider config={undefined}>
         <TestComponent />
       </MQTTProvider>
     );

@@ -208,9 +208,10 @@ function buildAddColumnSQL(
   const parts: string[] = [quoted(col.name), mapType(adapter, col.type)];
   if (col.notNull) parts.push('NOT NULL');
   if (col.unique) parts.push('UNIQUE');
-  if (col.default !== undefined && col.default !== null) {
-    if (typeof col.default === 'string' && col.default.toLowerCase() === 'now') {
-      parts.push('DEFAULT ' + (adapter === 'mysql' ? 'CURRENT_TIMESTAMP' : 'CURRENT_TIMESTAMP'));
+  const isNow = typeof col.default === 'string' && col.default.toLowerCase() === 'now';
+  if (col.default !== undefined && col.default !== null && !(adapter === 'sqlite' && isNow)) {
+    if (isNow) {
+      parts.push('DEFAULT CURRENT_TIMESTAMP');
     } else {
       const val = typeof col.default === 'string' ? `'${col.default}'` : String(col.default);
       parts.push('DEFAULT ' + val);
@@ -221,7 +222,10 @@ function buildAddColumnSQL(
     const onDelete = ref.onDelete ? ` ON DELETE ${ref.onDelete}` : '';
     parts.push(`REFERENCES ${quoted(ref.table)}(${quoted(ref.column)})${onDelete}`);
   }
-  return `ALTER TABLE ${quoted(tableName)} ADD COLUMN ${parts.join(' ')};`;
+  // SQLite cannot add a UNIQUE / NOT NULL column to a table with rows.
+  // Add it as nullable and let the index created after the loop enforce uniqueness.
+  const sqliteParts = adapter === 'sqlite' ? parts.filter((p) => p !== 'UNIQUE' && p !== 'NOT NULL') : parts;
+  return `ALTER TABLE ${quoted(tableName)} ADD COLUMN ${sqliteParts.join(' ')};`;
 }
 
 function buildCreateIndexSQL(

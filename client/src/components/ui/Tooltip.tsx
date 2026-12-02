@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { cn } from '@/utils/cn'
 
 export interface TooltipProps {
-  children: React.ReactElement
+  children: React.ReactElement<any>
   content: React.ReactNode
   placement?: 'top' | 'bottom' | 'left' | 'right'
   delay?: number
@@ -94,22 +94,23 @@ export function Tooltip({
     }
   }, [])
 
+  const childProps = children.props as Record<string, any>
   const clonedChild = React.cloneElement(children, {
     ref: childRef,
     onMouseEnter: (e: React.MouseEvent) => {
-      children.props.onMouseEnter?.(e)
+      childProps.onMouseEnter?.(e)
       showTooltip()
     },
     onMouseLeave: (e: React.MouseEvent) => {
-      children.props.onMouseLeave?.(e)
+      childProps.onMouseLeave?.(e)
       hideTooltip()
     },
     onFocus: (e: React.FocusEvent) => {
-      children.props.onFocus?.(e)
+      childProps.onFocus?.(e)
       showTooltip()
     },
     onBlur: (e: React.FocusEvent) => {
-      children.props.onBlur?.(e)
+      childProps.onBlur?.(e)
       hideTooltip()
     }
   })

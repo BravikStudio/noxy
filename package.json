@@ -1,7 +1,7 @@
 {
   "name": "noxy",
   "private": true,
-  "author": "Foundry Technologies Inc.",
+  "author": "Bravik Studio",
   "license": "LicenseRef-FOSL",
   "workspaces": [
     "client",

@@ -50,7 +50,7 @@ async function canAccessServer(c: Context<AppEnv>, uid: string, serverId: string
   if (rows?.[0]) return rows[0] as Record<string, unknown>;
   const r2 = await client`
     SELECT s.* FROM servers s
-    INNER JOIN server_subusers su ON su.serverId = s.id AND su.userId = ${uid}
+    INNER JOIN subusers su ON su.serverId = s.id AND su.userId = ${uid}
     WHERE s.id = ${serverId}
     LIMIT 1
   `;
@@ -82,10 +82,10 @@ router.get('/servers', async (c) => {
   const uid = c.get('clientUserId' as never) as string;
   const { client } = c.get('db') as AppEnv['Variables']['db'];
   const rows = await client`
-    SELECT DISTINCT s.id, s.tenantId, s.name, s.externalId, s.nodeId, s.status, s.suspended, s.memoryMb, s.diskMb, s.cpuPercent, s.createdAt
+    SELECT DISTINCT s.id, s.tenantId, s.name, s.nodeId, s.status, s.suspended, s.memoryMb, s.diskMb, s.cpuPercent, s.createdAt
     FROM servers s
     INNER JOIN tenants t ON t.id = s.tenantId
-    LEFT JOIN server_subusers su ON su.serverId = s.id
+    LEFT JOIN subusers su ON su.serverId = s.id
     WHERE t.ownerUserId = ${uid} OR su.userId = ${uid}
     ORDER BY s.createdAt DESC
   `;
