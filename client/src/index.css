@@ -1,14 +1,38 @@
+@import url("https://fonts.googleapis.com/css2?family=Syne:wght@700..800&family=IBM+Plex+Sans:wght@400..600&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+  --color-ink-950: #020617;
+  --color-accent-300: #fde68a;
+  --color-accent-400: #fcd34d;
+  --color-accent-500: #fbbf24;
+  --color-accent-600: #d97706;
+}
+
 :root {
   color-scheme: light;
+  --noxy-bg: #f8fafc;
+  --noxy-fg: #0f172a;
 }
 
 
 .dark {
   color-scheme: dark;
+  --noxy-bg: #0a0c10;
+  --noxy-fg: #f4f6fa;
 }
 
 /* App theme base */
@@ -19,6 +43,28 @@ body,
   transition: background-color 200ms ease, color 200ms ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--noxy-bg);
+  color: var(--noxy-fg);
+  background-image:
+    radial-gradient(1200px 800px at 85% -10%, rgb(251 191 36 / 0.07), transparent 60%),
+    radial-gradient(900px 700px at -10% 110%, rgb(99 102 241 / 0.08), transparent 60%);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: rgb(251 191 36 / 0.35);
+}
+
+:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
 }
 
 /* Form element normalization */
