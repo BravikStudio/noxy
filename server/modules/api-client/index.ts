@@ -616,6 +616,64 @@ router.post('/servers/:id/command', async (c) => {
   }
 });
 
+// P-006: allocations (client API)
+router.get('/servers/:id/allocations', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT id, nodeId, ip, port, ipAlias, notes, serverId, createdAt, updatedAt FROM allocations WHERE serverId = ${id} ORDER BY port ASC`;
+  const primaryId = (srv as any).allocationId ?? null;
+  return c.json({ data: rows.map((r: any) => ({ ...r, isPrimary: primaryId === r.id })) });
+});
+
+router.patch('/servers/:id/allocations/:allocationId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const allocationId = c.req.param('allocationId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [alloc] = await client`SELECT id, serverId FROM allocations WHERE id = ${allocationId} AND serverId = ${id} LIMIT 1`;
+  if (!alloc) return c.json({ errors: [{ code: 'NotFound', detail: 'Allocation not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const notes = body['notes'] !== undefined ? (body['notes'] ? String(body['notes']).slice(0, 256) : null) : undefined;
+  const ipAlias = body['ip_alias'] !== undefined || body['ipAlias'] !== undefined ? ((body['ip_alias'] ?? body['ipAlias']) ? String(body['ip_alias'] ?? body['ipAlias']).trim() : null) : undefined;
+  if (notes !== undefined) await client`UPDATE allocations SET notes=${notes}, updatedAt=CURRENT_TIMESTAMP WHERE id=${allocationId}`;
+  if (ipAlias !== undefined) await client`UPDATE allocations SET ipAlias=${ipAlias}, updatedAt=CURRENT_TIMESTAMP WHERE id=${allocationId}`;
+  return c.json({ ok: true });
+});
+
+router.post('/servers/:id/allocations/:allocationId/primary', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const allocationId = c.req.param('allocationId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [alloc] = await client`SELECT id, serverId, nodeId FROM allocations WHERE id = ${allocationId} LIMIT 1`;
+  if (!alloc || String(alloc.serverId) !== id) return c.json({ errors: [{ code: 'NotFound', detail: 'Allocation not assigned to this server' }] }, 404);
+  await client`UPDATE servers SET allocationId = ${allocationId}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${id}`;
+  return c.json({ ok: true });
+});
+
+router.delete('/servers/:id/allocations/:allocationId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const allocationId = c.req.param('allocationId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [alloc] = await client`SELECT id, serverId FROM allocations WHERE id = ${allocationId} AND serverId = ${id} LIMIT 1`;
+  if (!alloc) return c.json({ errors: [{ code: 'NotFound', detail: 'Allocation not found' }] }, 404);
+  if ((srv as any).allocationId === allocationId) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'Cannot delete primary allocation' }] }, 400);
+  }
+  await client`UPDATE allocations SET serverId = null, updatedAt = CURRENT_TIMESTAMP WHERE id = ${allocationId}`;
+  return c.json({ ok: true });
+});
+
 // P-005: schedules (client API)
 router.get('/servers/:id/schedules', async (c) => {
   const uid = c.get('clientUserId' as never) as string;
