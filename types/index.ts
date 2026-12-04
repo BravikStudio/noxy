@@ -115,6 +115,7 @@ export interface AuditLogRecord {
   id: string;
   userId: string;
   tenantId: string | null;
+  serverId?: string | null;
   action: AuditAction;
   actorType: AuditActorType;
   ip: string | null;

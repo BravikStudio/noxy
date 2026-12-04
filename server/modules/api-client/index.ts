@@ -2,9 +2,11 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import type { AppEnv } from '../../lib/hono-env';
 import type { ModuleRegisterContext, NoxyModule } from '../../../types/index';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createAgentClient, getRuntimeNodeToken } from '../../lib/node-system';
 import { issueConsoleTicket, normalizeStats, upgradeConsoleSocket } from '../../lib/console-ws';
+import { createPasswordService } from '../../lib/password';
+import { createCryptoService } from '../../lib/crypto';
 
 export const manifest = {
   name: 'ApiClient',
@@ -32,7 +34,7 @@ async function resolveClientUser(c: Context<AppEnv>): Promise<string | null> {
     const rows = await client`SELECT userId FROM user_api_keys WHERE identifier = ${identifier} AND tokenHash = ${tokenHash} LIMIT 1`;
     const uid = rows?.[0]?.userId as string | undefined;
     if (!uid) return null;
-    await client`UPDATE user_api_keys SET lastUsedAt = NOW() WHERE identifier = ${identifier}`.catch(() => {});
+    await client`UPDATE user_api_keys SET lastUsedAt = CURRENT_TIMESTAMP WHERE identifier = ${identifier}`.catch(() => {});
     return uid;
   }
   const sess = await sessions.verify(token as string);
@@ -128,7 +130,7 @@ router.post('/servers/:id/power', async (c) => {
     else if (action === 'stop') await agent.stopInstance(runtimeId);
     else await agent.restartInstance(runtimeId);
     const st = await agent.getInstanceStatus(runtimeId);
-    await client`UPDATE servers SET status = ${st.status}, updatedAt = NOW() WHERE id = ${id}`;
+    await client`UPDATE servers SET status = ${st.status}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${id}`;
     return c.json({ attributes: { status: st.status } });
   } catch (e) {
     return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'power failed' }] }, 502);
@@ -523,6 +525,175 @@ router.post('/servers/:id/files/write', async (c) => {
   } catch (e) {
     return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'writeFile failed' }] }, 502);
   }
+});
+
+// P-001: Account
+router.put('/account/email', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const email = String(body['email'] ?? '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'Valid email required' }] }, 400);
+  }
+  const [existing] = await client`SELECT id FROM users WHERE email = ${email} AND id <> ${uid} LIMIT 1`;
+  if (existing) return c.json({ errors: [{ code: 'Conflict', detail: 'Email already in use' }] }, 409);
+  await client`UPDATE users SET email = ${email}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${uid}`;
+  await audit.log(uid, 'account:update', 'user', { metadata: { changed: ['email'] } });
+  return c.json({ ok: true });
+});
+
+router.put('/account/password', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const cfg = c.get('config') as AppEnv['Variables']['config'];
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const currentPassword = String(body['current_password'] ?? body['currentPassword'] ?? '');
+  const newPassword = String(body['password'] ?? body['newPassword'] ?? '');
+  const confirm = body['password_confirmation'] != null ? String(body['password_confirmation']) : null;
+  if (confirm !== null && confirm !== newPassword) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'Password confirmation does not match' }] }, 400);
+  }
+  if (currentPassword.length < 8 || newPassword.length < 8) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'Password must be at least 8 characters' }] }, 400);
+  }
+  const [u] = await client`SELECT passwordHash FROM users WHERE id = ${uid} LIMIT 1`;
+  if (!u?.passwordHash) return c.json({ errors: [{ code: 'BadRequest', detail: 'Not allowed' }] }, 400);
+  const passwords = createPasswordService(cfg);
+  const ok = await passwords.verifyPassword(currentPassword, u.passwordHash as string);
+  if (!ok) return c.json({ errors: [{ code: 'Unauthorized', detail: 'Invalid current password' }] }, 401);
+  const newHash = await passwords.hashPassword(newPassword);
+  await client`UPDATE users SET passwordHash = ${newHash}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${uid}`;
+  await audit.log(uid, 'account:update', 'user', { metadata: { changed: ['password'] } });
+  return c.json({ ok: true });
+});
+
+router.get('/account/activity', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const page = Math.max(1, Number(c.req.query('page') ?? 1) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(c.req.query('per_page') ?? c.req.query('pageSize') ?? 25) || 25));
+  const res = await audit.listForUser(uid, page, pageSize);
+  return c.json({ data: res.items, meta: { page, pageSize, total: res.total } });
+});
+
+// P-002: server activity
+router.get('/servers/:id/activity', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const page = Math.max(1, Number(c.req.query('page') ?? 1) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(c.req.query('per_page') ?? c.req.query('pageSize') ?? 25) || 25));
+  const res = await audit.listForServer(id, page, pageSize);
+  return c.json({ data: res.items, meta: { page, pageSize, total: res.total } });
+});
+
+// P-003: command over HTTP
+router.post('/servers/:id/command', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  if (srv.suspended) return c.json({ errors: [{ code: 'Forbidden', detail: 'Server is suspended' }] }, 403);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const command = String(body['command'] ?? '').trim();
+  if (!command) return c.json({ errors: [{ code: 'BadRequest', detail: 'command required' }] }, 400);
+  try {
+    const { agent, runtimeId } = await resolveAgent(c, srv);
+    if (!agent.sendCommand) return c.json({ errors: [{ code: 'NotImplemented', detail: 'Agent does not support sendCommand' }] }, 501);
+    await agent.sendCommand(runtimeId, command);
+    const audit = c.get('audit') as AppEnv['Variables']['audit'];
+    await audit.log(uid, 'account:update', 'user', { tenantId: (srv as any).tenantId ?? null, serverId: id, metadata: { action: 'server.command', serverId: id } });
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'command failed' }] }, 502);
+  }
+});
+
+// P-004: databases (client API)
+router.get('/servers/:id/databases', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT d.id, d.serverId, d.databaseHostId, d.databaseName, d.remote, d.username, d.maxConnections, d.createdAt, d.updatedAt, h.name as hostName, h.host, h.port FROM databases d JOIN database_hosts h ON h.id = d.databaseHostId WHERE d.serverId = ${id} ORDER BY d.createdAt DESC`;
+  return c.json({ data: rows });
+});
+
+router.get('/servers/:id/databases/:databaseId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const databaseId = c.req.param('databaseId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT d.id, d.serverId, d.databaseHostId, d.databaseName, d.remote, d.username, d.maxConnections, d.createdAt, d.updatedAt, h.name as hostName, h.host, h.port FROM databases d JOIN database_hosts h ON h.id = d.databaseHostId WHERE d.serverId = ${id} AND d.id = ${databaseId} LIMIT 1`;
+  if (!rows?.[0]) return c.json({ errors: [{ code: 'NotFound', detail: 'Database not found' }] }, 404);
+  return c.json({ attributes: rows[0] });
+});
+
+router.post('/servers/:id/databases', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const cfg = c.get('config') as AppEnv['Variables']['config'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const databaseHostId = String(body['databaseHostId'] ?? '');
+  const databaseName = String(body['databaseName'] ?? '').trim();
+  const remote = String(body['remote'] ?? '%').trim() || '%';
+  const username = String(body['username'] ?? '').trim();
+  const password = String(body['password'] ?? '').trim() || randomBytes(18).toString('base64url');
+  if (!databaseHostId || !databaseName || !username) {
+    return c.json({ errors: [{ code: 'BadRequest', detail: 'databaseHostId, databaseName and username are required' }] }, 400);
+  }
+  const [host] = await client`SELECT id FROM database_hosts WHERE id = ${databaseHostId} LIMIT 1`;
+  if (!host) return c.json({ errors: [{ code: 'BadRequest', detail: 'Invalid databaseHostId' }] }, 400);
+  const crypto = createCryptoService(cfg.security.encryptionKey);
+  const dbId = randomUUID();
+  await client`INSERT INTO databases (id, serverId, databaseHostId, databaseName, remote, username, passwordEnc) VALUES (${dbId}, ${id}, ${databaseHostId}, ${databaseName}, ${remote}, ${username}, ${crypto.encrypt(password)})`;
+  await audit.log(uid, 'account:update', 'user', { tenantId: (srv as any).tenantId ?? null, serverId: id, metadata: { action: 'db.create', databaseId: dbId, serverId: id } });
+  return c.json({ attributes: { id: dbId, serverId: id, databaseHostId, databaseName, remote, username }, password }, 201);
+});
+
+router.post('/servers/:id/databases/:databaseId/rotate-password', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const databaseId = c.req.param('databaseId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const cfg = c.get('config') as AppEnv['Variables']['config'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const [row] = await client`SELECT id FROM databases WHERE id = ${databaseId} AND serverId = ${id} LIMIT 1`;
+  if (!row) return c.json({ errors: [{ code: 'NotFound', detail: 'Database not found' }] }, 404);
+  const password = randomBytes(18).toString('base64url');
+  const crypto = createCryptoService(cfg.security.encryptionKey);
+  await client`UPDATE databases SET passwordEnc = ${crypto.encrypt(password)}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${databaseId} AND serverId = ${id}`;
+  await audit.log(uid, 'account:update', 'user', { tenantId: (srv as any).tenantId ?? null, serverId: id, metadata: { action: 'db.rotate_password', databaseId, serverId: id } });
+  return c.json({ ok: true, password });
+});
+
+router.delete('/servers/:id/databases/:databaseId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const databaseId = c.req.param('databaseId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const [row] = await client`SELECT id FROM databases WHERE id = ${databaseId} AND serverId = ${id} LIMIT 1`;
+  if (!row) return c.json({ errors: [{ code: 'NotFound', detail: 'Database not found' }] }, 404);
+  await client`DELETE FROM databases WHERE id = ${databaseId} AND serverId = ${id}`;
+  await audit.log(uid, 'account:update', 'user', { tenantId: (srv as any).tenantId ?? null, serverId: id, metadata: { action: 'db.delete', databaseId, serverId: id } });
+  return c.json({ ok: true });
 });
 
 const mod: NoxyModule = {

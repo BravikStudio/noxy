@@ -41,6 +41,9 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 			changePassword: (data: { currentPassword: string; newPassword: string }) => request<{ ok: boolean }>('api/auth/account/password', { method: 'POST', body: JSON.stringify(data) }),
 			delete: () => request<{ ok: boolean }>('api/auth/account/delete', { method: 'DELETE' }),
 			audit: (page = 1, pageSize = 20) => request<{ items: any[]; meta: any }>('api/auth/audit?page=' + page + '&pageSize=' + pageSize),
+			updateEmail: (data: { email: string }) => request<{ ok: boolean }>('api/client/account/email', { method: 'PUT', body: JSON.stringify(data) }),
+			updatePassword: (data: { current_password: string; password: string; password_confirmation?: string }) => request<{ ok: boolean }>('api/client/account/password', { method: 'PUT', body: JSON.stringify(data) }),
+			activity: (page = 1, pageSize = 25) => request<{ data: any[]; meta: any }>(`api/client/account/activity?page=${page}&per_page=${pageSize}`),
 		},
 		core: {
 			health: () => request<{ ok: boolean }>('api/core/health'),
@@ -66,6 +69,13 @@ export function createApi(baseUrl: string, getToken: () => string | null) {
 			create: (tenantId: string, data: { name: string; eggId: string; memoryMb: number; diskMb: number; cpuPercent: number; location: string }) => request<{ id: string; runtimeId: string; name: string }>(`api/tenants/${tenantId}/servers`, { method: 'POST', body: JSON.stringify(data) }),
 			delete: (tenantId: string, id: string) => request<{ ok: boolean }>(`api/tenants/${tenantId}/servers/${id}`, { method: 'DELETE' }),
 			websocket: (tenantId: string, id: string) => request<{ token: string; socket: string }>(`api/tenants/${tenantId}/servers/${id}/websocket`),
+			command: (id: string, command: string) => request<{ ok: boolean }>(`api/client/servers/${id}/command`, { method: 'POST', body: JSON.stringify({ command }) }),
+			activity: (id: string, page = 1, pageSize = 25) => request<{ data: any[]; meta: any }>(`api/client/servers/${id}/activity?page=${page}&per_page=${pageSize}`),
+			databases: (id: string) => request<{ data: any[] }>(`api/client/servers/${id}/databases`),
+			database: (id: string, databaseId: string) => request<{ attributes: any }>(`api/client/servers/${id}/databases/${databaseId}`),
+			createDatabase: (id: string, data: { databaseHostId: string; databaseName: string; username: string; remote?: string; password?: string }) => request<{ attributes: any; password: string }>(`api/client/servers/${id}/databases`, { method: 'POST', body: JSON.stringify(data) }),
+			rotateDatabasePassword: (id: string, databaseId: string) => request<{ ok: boolean; password: string }>(`api/client/servers/${id}/databases/${databaseId}/rotate-password`, { method: 'POST' }),
+			deleteDatabase: (id: string, databaseId: string) => request<{ ok: boolean }>(`api/client/servers/${id}/databases/${databaseId}`, { method: 'DELETE' }),
 		},
 		admin: {
 			users: () => request<{ items: any[] }>('api/admin/users'),

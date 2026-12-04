@@ -54,6 +54,7 @@ tables:
       - { name: id, type: uuid, primaryKey: true }
       - { name: userId, type: uuid, notNull: true, references: { table: users, column: id, onDelete: CASCADE } }
       - { name: tenantId, type: uuid, references: { table: tenants, column: id, onDelete: SET NULL } }
+      - { name: serverId, type: uuid, references: { table: servers, column: id, onDelete: SET NULL } }
       - { name: action, type: string, notNull: true }
       - { name: actorType, type: string, notNull: true }
       - { name: ip, type: string }
@@ -62,6 +63,7 @@ tables:
       - { name: createdAt, type: datetime, notNull: true, default: now }
     indexes:
       - { columns: [userId, createdAt] }
+      - { columns: [serverId, createdAt] }
 
   - name: tenants
     columns:

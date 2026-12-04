@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 interface AuditLogMeta {
   tenantId?: string | null;
+  serverId?: string | null;
   ip?: string | null;
   userAgent?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -17,6 +18,7 @@ export interface AuditService {
   log(userId: string, action: AuditAction, actorType: AuditActorType, meta?: AuditLogMeta): Promise<void>;
   listForUser(userId: string, page: number, pageSize: number): Promise<{ items: AuditLogWithActor[]; total: number }>;
   listForTenant(tenantId: string, page: number, pageSize: number): Promise<{ items: AuditLogWithActor[]; total: number }>;
+  listForServer(serverId: string, page: number, pageSize: number): Promise<{ items: AuditLogWithActor[]; total: number }>;
 }
 
 /**
@@ -33,6 +35,7 @@ export function createAuditService(db: { client: any }, adapter: 'postgres' | 'm
         id,
         userId,
         tenantId: meta?.tenantId ?? null,
+        serverId: meta?.serverId ?? null,
         action,
         actorType,
         ip: meta?.ip ?? null,
@@ -48,7 +51,7 @@ export function createAuditService(db: { client: any }, adapter: 'postgres' | 'm
     },
     async listForUser(userId, page, pageSize) {
       const offset = (page - 1) * pageSize;
-      const rows = await client`SELECT l.id, l.userId, l.tenantId, l.action, l.actorType, l.ip, l.userAgent, l.metadata, l.createdAt, u.username as actorUsername, u.email as actorEmail FROM audit_logs l LEFT JOIN users u ON u.id = l.userId WHERE l.userId = ${userId} ORDER BY l.createdAt DESC LIMIT ${pageSize} OFFSET ${offset}`;
+      const rows = await client`SELECT l.id, l.userId, l.tenantId, l.serverId, l.action, l.actorType, l.ip, l.userAgent, l.metadata, l.createdAt, u.username as actorUsername, u.email as actorEmail FROM audit_logs l LEFT JOIN users u ON u.id = l.userId WHERE l.userId = ${userId} ORDER BY l.createdAt DESC LIMIT ${pageSize} OFFSET ${offset}`;
       const [{ count }] = await client`SELECT COUNT(*) as count FROM audit_logs WHERE userId = ${userId}` as Array<{ count: number }>;
       return {
         items: rows.map(mapRow(adapter)),
@@ -57,8 +60,17 @@ export function createAuditService(db: { client: any }, adapter: 'postgres' | 'm
     },
     async listForTenant(tenantId, page, pageSize) {
       const offset = (page - 1) * pageSize;
-      const rows = await client`SELECT l.id, l.userId, l.tenantId, l.action, l.actorType, l.ip, l.userAgent, l.metadata, l.createdAt, u.username as actorUsername, u.email as actorEmail FROM audit_logs l LEFT JOIN users u ON u.id = l.userId WHERE l.tenantId = ${tenantId} ORDER BY l.createdAt DESC LIMIT ${pageSize} OFFSET ${offset}`;
+      const rows = await client`SELECT l.id, l.userId, l.tenantId, l.serverId, l.action, l.actorType, l.ip, l.userAgent, l.metadata, l.createdAt, u.username as actorUsername, u.email as actorEmail FROM audit_logs l LEFT JOIN users u ON u.id = l.userId WHERE l.tenantId = ${tenantId} ORDER BY l.createdAt DESC LIMIT ${pageSize} OFFSET ${offset}`;
       const [{ count }] = await client`SELECT COUNT(*) as count FROM audit_logs WHERE tenantId = ${tenantId}` as Array<{ count: number }>;
+      return {
+        items: rows.map(mapRow(adapter)),
+        total: Number(count) || 0,
+      };
+    },
+    async listForServer(serverId, page, pageSize) {
+      const offset = (page - 1) * pageSize;
+      const rows = await client`SELECT l.id, l.userId, l.tenantId, l.serverId, l.action, l.actorType, l.ip, l.userAgent, l.metadata, l.createdAt, u.username as actorUsername, u.email as actorEmail FROM audit_logs l LEFT JOIN users u ON u.id = l.userId WHERE l.serverId = ${serverId} ORDER BY l.createdAt DESC LIMIT ${pageSize} OFFSET ${offset}`;
+      const [{ count }] = await client`SELECT COUNT(*) as count FROM audit_logs WHERE serverId = ${serverId}` as Array<{ count: number }>;
       return {
         items: rows.map(mapRow(adapter)),
         total: Number(count) || 0,
@@ -72,6 +84,7 @@ function mapRow(adapter: 'postgres' | 'mysql' | 'sqlite') {
     id: row.id,
     userId: row.userId,
     tenantId: row.tenantId,
+    serverId: row.serverId ?? null,
     action: row.action,
     actorType: row.actorType,
     ip: row.ip ?? null,
