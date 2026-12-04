@@ -616,6 +616,45 @@ router.post('/servers/:id/command', async (c) => {
   }
 });
 
+// P-007: subusers (client API)
+router.get('/servers/:id/subusers', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT s.id, s.serverId, s.userId, s.permissions, s.createdAt, u.email, u.username FROM subusers s JOIN users u ON u.id = s.userId WHERE s.serverId = ${id} ORDER BY s.createdAt DESC`;
+  return c.json({ data: rows });
+});
+router.get('/servers/:id/subusers/:subuserId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const subuserId = c.req.param('subuserId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [row] = await client`SELECT s.id, s.serverId, s.userId, s.permissions, s.createdAt, u.email, u.username FROM subusers s JOIN users u ON u.id = s.userId WHERE s.id = ${subuserId} AND s.serverId = ${id} LIMIT 1`;
+  if (!row) return c.json({ errors: [{ code: 'NotFound', detail: 'Subuser not found' }] }, 404);
+  return c.json({ attributes: row });
+});
+router.put('/servers/:id/subusers/:subuserId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const subuserId = c.req.param('subuserId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  // owner only
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [own] = await client`SELECT s.id FROM servers s INNER JOIN tenants t ON t.id = s.tenantId WHERE s.id = ${id} AND t.ownerUserId = ${uid} LIMIT 1`;
+  if (!own) return c.json({ errors: [{ code: 'Forbidden', detail: 'Only server owner can manage subusers' }] }, 403);
+  const [row] = await client`SELECT id FROM subusers WHERE id = ${subuserId} AND serverId = ${id} LIMIT 1`;
+  if (!row) return c.json({ errors: [{ code: 'NotFound', detail: 'Subuser not found' }] }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const perms = Array.isArray(body['permissions']) ? body['permissions'].map((p: any) => String(p)) : [];
+  await client`UPDATE subusers SET permissions = ${JSON.stringify(perms)}::json, updatedAt = CURRENT_TIMESTAMP WHERE id = ${subuserId} AND serverId = ${id}`;
+  return c.json({ ok: true });
+});
+
 // P-006: allocations (client API)
 router.get('/servers/:id/allocations', async (c) => {
   const uid = c.get('clientUserId' as never) as string;

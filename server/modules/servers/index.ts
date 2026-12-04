@@ -382,6 +382,37 @@ router.post('/:tenantId/servers/:id/subusers', async (c: Context<AppEnv>) => {
   }
 });
 
+router.get('/:tenantId/servers/:id/subusers/:subuserId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const idParam = c.req.param('id');
+  const subuserId = c.req.param('subuserId');
+  const [row] = await client`SELECT s.id, s.serverId, s.userId, s.permissions, s.createdAt, u.email, u.username FROM subusers s JOIN users u ON u.id = s.userId WHERE s.id = ${subuserId} AND s.serverId = ${idParam} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  return c.json({ attributes: row });
+});
+
+router.put('/:tenantId/servers/:id/subusers/:subuserId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const audit = c.get('audit') as AppEnv['Variables']['audit'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const idParam = c.req.param('id');
+  const subuserId = c.req.param('subuserId');
+  const [row] = await client`SELECT id FROM subusers WHERE id = ${subuserId} AND serverId = ${idParam} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const perms = Array.isArray(body['permissions']) ? body['permissions'].map((p: any) => String(p)) : [];
+  await client`UPDATE subusers SET permissions = ${JSON.stringify(perms)}::json, updatedAt = CURRENT_TIMESTAMP WHERE id = ${subuserId} AND serverId = ${idParam}`;
+  await audit.log(r.sess.userId, 'account:update', 'user', { tenantId: tenantIdParam, serverId: idParam, metadata: { subuserUpdated: subuserId, serverId: idParam, permissions: perms } });
+  return c.json({ ok: true });
+});
+
 router.get('/:tenantId/servers/:id/databases', async (c: Context<AppEnv>) => {
   const { client } = c.get('db') as AppEnv['Variables']['db'];
   const tenantIdParam = c.req.param('tenantId');
