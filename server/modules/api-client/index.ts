@@ -7,6 +7,8 @@ import { createAgentClient, getRuntimeNodeToken } from '../../lib/node-system';
 import { issueConsoleTicket, normalizeStats, upgradeConsoleSocket } from '../../lib/console-ws';
 import { createPasswordService } from '../../lib/password';
 import { createCryptoService } from '../../lib/crypto';
+import { getNextCronDate } from '../../lib/schedule-cron';
+import { executeScheduleNow } from '../../lib/schedule-worker';
 
 export const manifest = {
   name: 'ApiClient',
@@ -612,6 +614,61 @@ router.post('/servers/:id/command', async (c) => {
   } catch (e) {
     return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'command failed' }] }, 502);
   }
+});
+
+// P-005: schedules (client API)
+router.get('/servers/:id/schedules', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const rows = await client`SELECT * FROM schedules WHERE serverId = ${id} ORDER BY createdAt DESC`;
+  return c.json({ data: rows });
+});
+router.post('/servers/:id/schedules', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const name = String(body['name'] ?? 'Schedule').trim().slice(0, 191) || 'Schedule';
+  const cronMinute = String(body['cron_minute'] ?? body['cronMinute'] ?? '*');
+  const cronHour = String(body['cron_hour'] ?? body['cronHour'] ?? '*');
+  const cronDayOfMonth = String(body['cron_day_of_month'] ?? body['cronDayOfMonth'] ?? '*');
+  const cronMonth = String(body['cron_month'] ?? body['cronMonth'] ?? '*');
+  const cronDayOfWeek = String(body['cron_day_of_week'] ?? body['cronDayOfWeek'] ?? '*');
+  const nextRunAt = getNextCronDate({ minute: cronMinute, hour: cronHour, dayOfMonth: cronDayOfMonth, month: cronMonth, dayOfWeek: cronDayOfWeek });
+  const sid = randomUUID();
+  await client`INSERT INTO schedules (id, serverId, name, cronMinute, cronHour, cronDayOfMonth, cronMonth, cronDayOfWeek, isActive, onlyWhenOnline, nextRunAt) VALUES (${sid}, ${id}, ${name}, ${cronMinute}, ${cronHour}, ${cronDayOfMonth}, ${cronMonth}, ${cronDayOfWeek}, ${body['is_active'] === false || body['isActive'] === false ? 0 : 1}, ${body['only_when_online'] || body['onlyWhenOnline'] ? 1 : 0}, ${nextRunAt})`;
+  return c.json({ attributes: { id: sid } }, 201);
+});
+router.post('/servers/:id/schedules/:scheduleId/execute', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const scheduleId = c.req.param('scheduleId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const [s] = await client`SELECT id FROM schedules WHERE id = ${scheduleId} AND serverId = ${id} LIMIT 1`;
+  if (!s) return c.json({ errors: [{ code: 'NotFound', detail: 'Schedule not found' }] }, 404);
+  try {
+    await executeScheduleNow(client as any, String(scheduleId));
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ errors: [{ code: 'BadGateway', detail: e instanceof Error ? e.message : 'execute failed' }] }, 502);
+  }
+});
+router.delete('/servers/:id/schedules/:scheduleId', async (c) => {
+  const uid = c.get('clientUserId' as never) as string;
+  const id = c.req.param('id');
+  const scheduleId = c.req.param('scheduleId');
+  const srv = await canAccessServer(c, uid, id);
+  if (!srv) return c.json({ errors: [{ code: 'NotFound', detail: 'Server not found' }] }, 404);
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  await client`DELETE FROM schedules WHERE id = ${scheduleId} AND serverId = ${id}`;
+  return c.json({ ok: true });
 });
 
 // P-004: databases (client API)

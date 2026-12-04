@@ -6,6 +6,7 @@ import { createCryptoService } from '../../lib/crypto';
 import { createAgentClient, getRuntimeNodeToken } from '../../lib/node-system';
 import { issueConsoleTicket, normalizeStats, upgradeConsoleSocket } from '../../lib/console-ws';
 import { getNextCronDate } from '../../lib/schedule-cron';
+import { executeScheduleNow } from '../../lib/schedule-worker';
 import { randomUUID } from 'node:crypto';
 
 const router = new Hono<AppEnv>();
@@ -589,6 +590,106 @@ router.post('/:tenantId/servers/:id/schedules/:scheduleId/tasks', async (c: Cont
     const msg = e instanceof Error ? e.message : 'failed';
     return c.json({ error: msg }, 400);
   }
+});
+
+router.get('/:tenantId/servers/:id/schedules/:scheduleId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const idParam = c.req.param('id');
+  const scheduleId = c.req.param('scheduleId');
+  const [row] = await client`SELECT id, serverId, name, cronMinute, cronHour, cronDayOfMonth, cronMonth, cronDayOfWeek, isActive, onlyWhenOnline, lastRunAt, nextRunAt, createdAt, updatedAt FROM schedules WHERE id = ${scheduleId} AND serverId = ${idParam} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  return c.json({ attributes: row });
+});
+
+router.patch('/:tenantId/servers/:id/schedules/:scheduleId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const idParam = c.req.param('id');
+  const scheduleId = c.req.param('scheduleId');
+  const [row] = await client`SELECT * FROM schedules WHERE id = ${scheduleId} AND serverId = ${idParam} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const name = body['name'] != null ? String(body['name']).trim().slice(0, 191) : String(row.name);
+  const cronMinute = body['cronMinute'] != null ? String(body['cronMinute']) : String(row.cronMinute);
+  const cronHour = body['cronHour'] != null ? String(body['cronHour']) : String(row.cronHour);
+  const cronDayOfMonth = body['cronDayOfMonth'] != null ? String(body['cronDayOfMonth']) : String(row.cronDayOfMonth);
+  const cronMonth = body['cronMonth'] != null ? String(body['cronMonth']) : String(row.cronMonth);
+  const cronDayOfWeek = body['cronDayOfWeek'] != null ? String(body['cronDayOfWeek']) : String(row.cronDayOfWeek);
+  const isActive = body['isActive'] != null ? (body['isActive'] ? 1 : 0) : (row.isActive ? 1 : 0);
+  const onlyWhenOnline = body['onlyWhenOnline'] != null ? (body['onlyWhenOnline'] ? 1 : 0) : (row.onlyWhenOnline ? 1 : 0);
+  const nextRunAt = getNextCronDate({ minute: cronMinute, hour: cronHour, dayOfMonth: cronDayOfMonth, month: cronMonth, dayOfWeek: cronDayOfWeek });
+  await client`UPDATE schedules SET name = ${name}, cronMinute = ${cronMinute}, cronHour = ${cronHour}, cronDayOfMonth = ${cronDayOfMonth}, cronMonth = ${cronMonth}, cronDayOfWeek = ${cronDayOfWeek}, isActive = ${isActive}, onlyWhenOnline = ${onlyWhenOnline}, nextRunAt = ${nextRunAt}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${scheduleId} AND serverId = ${idParam}`;
+  return c.json({ ok: true });
+});
+
+router.post('/:tenantId/servers/:id/schedules/:scheduleId/execute', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const idParam = c.req.param('id');
+  const scheduleId = c.req.param('scheduleId');
+  const [s] = await client`SELECT id FROM schedules WHERE id = ${scheduleId} AND serverId = ${idParam} LIMIT 1`;
+  if (!s) return c.json({ error: 'Not found' }, 404);
+  try {
+    await executeScheduleNow(client as any, String(scheduleId));
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : 'execute failed' }, 502);
+  }
+});
+
+router.get('/:tenantId/servers/:id/schedules/:scheduleId/tasks/:taskId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const scheduleId = c.req.param('scheduleId');
+  const taskId = c.req.param('taskId');
+  const [row] = await client`SELECT * FROM schedule_tasks WHERE id = ${taskId} AND scheduleId = ${scheduleId} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  return c.json({ attributes: row });
+});
+
+router.patch('/:tenantId/servers/:id/schedules/:scheduleId/tasks/:taskId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const scheduleId = c.req.param('scheduleId');
+  const taskId = c.req.param('taskId');
+  const [row] = await client`SELECT * FROM schedule_tasks WHERE id = ${taskId} AND scheduleId = ${scheduleId} LIMIT 1`;
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>));
+  const action = body['action'] != null ? String(body['action']).trim().slice(0, 64) : String(row.action);
+  const sequenceId = body['sequenceId'] != null ? Number(body['sequenceId']) : Number(row.sequenceId);
+  const payload = body['payload'] != null ? String(body['payload']) : (row.payload as any);
+  const timeOffsetSeconds = body['timeOffsetSeconds'] != null ? Number(body['timeOffsetSeconds']) : Number(row.timeOffsetSeconds ?? 0);
+  const continueOnFailure = body['continueOnFailure'] != null ? (body['continueOnFailure'] ? 1 : 0) : (row.continueOnFailure ? 1 : 0);
+  await client`UPDATE schedule_tasks SET action = ${action}, sequenceId = ${sequenceId}, payload = ${payload}, timeOffsetSeconds = ${timeOffsetSeconds}, continueOnFailure = ${continueOnFailure}, updatedAt = CURRENT_TIMESTAMP WHERE id = ${taskId} AND scheduleId = ${scheduleId}`;
+  return c.json({ ok: true });
+});
+
+router.delete('/:tenantId/servers/:id/schedules/:scheduleId/tasks/:taskId', async (c: Context<AppEnv>) => {
+  const { client } = c.get('db') as AppEnv['Variables']['db'];
+  const tenantIdParam = c.req.param('tenantId');
+  if (!tenantIdParam) return c.json({ error: 'Invalid tenantId' }, 400);
+  const r = await requireMember(c, tenantIdParam);
+  if (!r) return c.json({ error: 'Forbidden' }, 403);
+  const scheduleId = c.req.param('scheduleId');
+  const taskId = c.req.param('taskId');
+  await client`DELETE FROM schedule_tasks WHERE id = ${taskId} AND scheduleId = ${scheduleId}`;
+  return c.json({ ok: true });
 });
 
 router.get('/:tenantId/servers/:id/files', async (c: Context<AppEnv>) => {
